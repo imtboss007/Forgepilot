@@ -27,7 +27,7 @@ The first target is **3-axis VMC milling**. The architecture is intended to expa
 
 ForgePilot will integrate rather than rewrite mature capabilities. The initial technical evaluation includes:
 
-- [OpenAutoPath](https://github.com/dialoug/OpenAutoPath) — pinned optional native backend for STEP/XCAF loading and machining-feature recognition; MIT project licence. The bridge is at `native/` and its own documentation explicitly identifies limitations in collision certification and NC production validation.
+- [OpenAutoPath](https://github.com/dialoug/OpenAutoPath) — pinned optional native backend for STEP/XCAF loading, hole geometry, and 3-axis slot/profile recognition; MIT project licence. The bridge is at `native/`; its own documentation explicitly identifies limitations in collision certification and NC production validation.
 - [FreeCAD](https://github.com/FreeCAD/FreeCAD) — CAD and Path/CAM ecosystem; verify the exact module and licence obligations before reuse.
 - [OpenCAMLib](https://github.com/aewallin/opencamlib) — toolpath algorithms; LGPL-2.1-or-later.
 - [Open CASCADE](https://github.com/Open-Cascade-SAS/OCCT) — geometry kernel; review OCCT's LGPL exception and distribution obligations.
@@ -44,13 +44,15 @@ src/forgepilot/
 tests/
 docs/
 integrations/   upstream evaluation and integration records
-native/         optional C++ STEP / feature-recognition bridge
+native/         optional C++ STEP, feature-recognition and holepath preview bridge
 .github/workflows/
 ```
 
 ## Development quick start
 
-Requires Python 3.11+.
+Requires Python 3.11+ for the review-only planner. The native STEP/CAM commands
+also require CMake 3.22+, a C++20 compiler, Qt 6.11.1 and OpenCASCADE 7.9.3 as
+documented in [native backend instructions](native/README.md).
 
 ```bash
 python -m venv .venv
@@ -60,6 +62,32 @@ pytest
 forgepilot-plan examples/vmc_tool_selection_job.json
 ```
 
+Optional native build:
+
+```bash
+cmake -S . -B build -DFORGEPILOT_ENABLE_OPENAUTOPATH=ON
+cmake --build build --target forgepilot-step-recognize forgepilot-holepaths
+```
+
+Recognize a STEP model, then use the resulting evidence with an operator-supplied
+machine/tool job JSON:
+
+```bash
+forgepilot-step-recognize part.step > recognition.json
+forgepilot-plan examples/vmc_machine_tool_setup.json --recognition-report recognition.json
+```
+
+For registered OpenAutoPath `.oaptl` tool libraries, ForgePilot also has a
+neutral hole-toolpath preview command:
+
+```bash
+forgepilot-holepaths part.step tool-library.oaptl holepaths.json
+```
+
+This outputs path geometry and diagnostics only. It is not controller NC code
+and does not certify stock, fixtures, holders, spindle or machine-envelope
+clearance.
+
 ## Current implementation status
 
 - [x] Initial repository structure and engineering safety policy
@@ -68,10 +96,12 @@ forgepilot-plan examples/vmc_tool_selection_job.json
 - [x] Review-only tool candidate selection for confirmed holes, slots, pockets and profiles
 - [x] JSON job intake and command-line tool-selection report
 - [x] Unit tests and CI workflow
-- [x] Optional native STEP/XCAF import and feature-recognition bridge (OpenAutoPath)
-- [ ] Build and validate the native backend on supported target platforms
-- [ ] Map recognized geometry into ForgePilot's machine/tool planning inputs
-- [ ] Feature confidence and provenance policy
+- [x] Optional native STEP/XCAF import and feature-recognition bridge (OpenAutoPath), built and smoke-tested in Linux CI
+- [x] Hole geometry handoff to review-only tool candidate selection
+- [x] Native neutral hole-toolpath preview CLI wired to the upstream tool library and automatic hole workflow (native runtime validation in CI)
+- [ ] Finish native hole-toolpath runtime validation and test more part geometries
+- [ ] Measure slot/pocket widths and depths and connect traced topology to milling toolpaths
+- [ ] Calibrated feature confidence and expanded drawing provenance policy
 - [ ] Tool/holder collision and reach analysis
 - [ ] Setup, fixture and operation planning
 - [ ] Verified stock-removal simulation
