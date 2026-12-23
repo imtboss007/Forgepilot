@@ -56,6 +56,7 @@ python -m venv .venv
 source .venv/bin/activate  # Windows: .venv\\Scripts\\activate
 python -m pip install -e ".[dev]"
 pytest
+forgepilot-plan examples/vmc_tool_selection_job.json
 ```
 
 ## Current implementation status
@@ -63,6 +64,8 @@ pytest
 - [x] Initial repository structure and engineering safety policy
 - [x] Typed machine, tool, stock and feature domain models
 - [x] Conservative NC text preflight checks for a limited documented subset
+- [x] Review-only tool candidate selection for confirmed holes, slots, pockets and profiles
+- [x] JSON job intake and command-line tool-selection report
 - [x] Unit tests and CI workflow
 - [ ] STEP geometry ingestion through a selected CAD kernel
 - [ ] Feature recognition with confidence and provenance
@@ -71,7 +74,7 @@ pytest
 - [ ] Verified stock-removal simulation
 - [ ] Controller-specific postprocessors and machine prove-out
 
-See [the roadmap](docs/ROADMAP.md), [safety model](docs/SAFETY.md), and [upstream evaluation](integrations/UPSTREAMS.md).
+See [the roadmap](docs/ROADMAP.md), [job input format](docs/INPUT_FORMAT.md), [safety model](docs/SAFETY.md), and [upstream evaluation](integrations/UPSTREAMS.md).
 
 ## Contribution principle
 
