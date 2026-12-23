@@ -1,7 +1,13 @@
 import pytest
 
 from forgepilot.domain import (
-    AxisLimits, CuttingTool, Feature, FeatureKind, MachineProfile, Stock, ToolAssembly,
+    AxisLimits,
+    CuttingTool,
+    Feature,
+    FeatureKind,
+    MachineProfile,
+    Stock,
+    ToolAssembly,
 )
 
 
