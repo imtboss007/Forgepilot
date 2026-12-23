@@ -41,4 +41,4 @@ def test_unknown_controller_words_are_flagged():
         max_spindle_rpm=12000,
         max_feed_mm_min=12000,
     )
-    assert any(f.code in {"UNSUPPORTED_WORD", "UNPARSED_TEXT"} for f in findings)
+    assert any(f.code == "UNSUPPORTED_G_CODE" for f in findings)
