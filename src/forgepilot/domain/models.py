@@ -111,7 +111,7 @@ class Stock:
 class Feature:
     kind: FeatureKind
     identifier: str
-    confidence: float
+    confidence: float | None
     source: str
     diameter_mm: float | None = None
     width_mm: float | None = None
@@ -122,8 +122,8 @@ class Feature:
     def __post_init__(self) -> None:
         if not self.identifier.strip() or not self.source.strip():
             raise ValueError("Feature identifier and source provenance are required")
-        if not 0.0 <= self.confidence <= 1.0:
-            raise ValueError("Feature confidence must be between 0 and 1")
+        if self.confidence is not None and not 0.0 <= self.confidence <= 1.0:
+            raise ValueError("Feature confidence must be between 0 and 1 when supplied")
         for value in (self.diameter_mm, self.width_mm, self.depth_mm):
             if value is not None and value <= 0:
                 raise ValueError("Feature dimensions must be positive when supplied")
