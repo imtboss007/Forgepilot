@@ -10,14 +10,21 @@ The optional backend exposes:
 
 - STEP import through OpenAutoPath's `AnalysisPipeline` and XCAF/OCCT.
 - Topology indexing through `StepIndexer`, preserving stable face identities.
-- Feature recognition through `FeatureRecognizer`.
-- A command-line JSON summary containing recognized holes, slots, pockets and
-  the source face IDs that support each feature.
+- Hole recognition through `FeatureRecognizer`, including diameter, depth,
+  entry/bottom coordinates and source face IDs where upstream recognition
+  resolves those values.
+- A Z/Y/X three-axis topology scan for blind-slot/blind-pocket face groups and
+  outer-profile candidates, preserving root/terminal face identities.
+- A command-line JSON report which retains the geometry/topology evidence above.
 
-It does **not** yet select ForgePilot tools from the recognized STEP geometry,
-create toolpaths, simulate stock removal, generate controller-specific NC code
-or certify machine/fixture/holder collision safety. Recognized face identities
-are evidence for review, not manufacturing approval.
+The Python planning adapter can use recognized hole diameter/depth to rank
+matching drill candidates against the supplied tool/holder list. Slot/pocket
+traces and outer profiles do not yet include the width/depth measurements
+required by ForgePilot's selector and therefore remain manual-review items.
+The bridge does **not** create toolpaths, simulate stock removal, generate
+controller-specific NC code or certify machine/fixture/holder collision safety.
+Recognized geometry and face identities are evidence for review, not
+manufacturing approval.
 
 ## Build
 
@@ -38,7 +45,9 @@ cmake --build build --target forgepilot-step-recognize
 Run:
 
 ```bash
-forgepilot-step-recognize path/to/part.step
+forgepilot-step-recognize path/to/part.step > recognition.json
+forgepilot-plan examples/vmc_machine_tool_setup.json \
+  --recognition-report recognition.json
 ```
 
 The executable prints JSON to standard output. Its output location depends on
