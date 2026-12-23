@@ -26,6 +26,29 @@ controller-specific NC code or certify machine/fixture/holder collision safety.
 Recognized geometry and face identities are evidence for review, not
 manufacturing approval.
 
+## Neutral hole-toolpath preview
+
+A second native command can map recognized holes to the pinned OpenAutoPath
+six-face setup resolver, load a registered `.oaptl` or FreeCAD `.fctl` tool
+library, automatically choose registered tools and produce neutral hole
+toolpath moves:
+
+```bash
+forgepilot-holepaths path/to/part.step path/to/tool-library.oaptl holepaths.json
+```
+
+The report retains setup face, T number, tool identity, move coordinates,
+feeds, planning diagnostics, coverage and structural validation. This is a
+**geometry/toolpath preview**, not controller output. This command currently
+does not load a machine-specific fixture/stock collision scene and therefore
+cannot certify rapid links, clamps, shank/holder/spindle clearance or machine
+envelope. It intentionally sets `nc_generated=false` and must not be sent to
+a machine.
+
+Tool-library cutting speeds/feeds are copied from the library; they are not
+calculated or endorsed by ForgePilot. The example library under `examples/`
+is synthetic CI data only and must not be used as production cutting data.
+
 ## Build
 
 The backend is deliberately optional. The Python package and Python CI do not
