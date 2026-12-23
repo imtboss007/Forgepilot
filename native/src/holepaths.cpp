@@ -7,6 +7,7 @@
 #include "toolpath/core/ToolpathMoves.h"
 
 #include <QCoreApplication>
+#include <QFile>
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
