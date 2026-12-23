@@ -227,6 +227,20 @@ def build_review_report(
         "controller": machine.controller,
         "material": material,
         "features": results,
+        "recognition_evidence": (
+            {
+                "source_step": native_recognition.get("input"),
+                "three_axis_scan_ok": native_recognition.get("three_axis_ok"),
+                "three_axis_scan_error": native_recognition.get("three_axis_error"),
+                "hole_geometry": native_recognition.get("hole_geometry", []),
+                "three_axis_features": native_recognition.get("three_axis_features", []),
+                "outer_profile_features": native_recognition.get(
+                    "outer_profile_features", []
+                ),
+            }
+            if native_recognition is not None
+            else None
+        ),
         "safety_notice": (
             "This report does not contain toolpaths or NC code. It is not a safety "
             "certificate. Verify geometry, datums, stock, fixtures, holder clearance, "
