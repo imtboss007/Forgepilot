@@ -1,8 +1,9 @@
 # VMC job input and review report
 
-ForgePilot currently accepts **operator-confirmed feature data** in JSON for the
-review-only tool selection workflow. It does not yet extract these features from
-STEP/DXF/PDF geometry or drawing annotations.
+ForgePilot accepts **operator-confirmed feature data** in JSON for the
+review-only tool selection workflow. Its optional native backend also imports
+STEP files and recognises hole geometry plus three-axis slot/pocket/profile
+topology. DXF/PDF drawing annotation extraction is not implemented.
 
 ## Run
 
@@ -37,7 +38,7 @@ forgepilot-plan examples/vmc_tool_selection_job.json --output tool-review.json
 - `material`: exact material label used in the tool library.
 - `machine`: name, controller label, axis travel ranges, spindle/feed ceilings and axis count.
 - `features`: confirmed feature kind, identifier, optional confidence, provenance and dimensions. A missing confidence remains unknown; ForgePilot does not invent a recognition score.
-- `--recognition-report`: optional JSON output from `forgepilot-step-recognize`. Recognized hole diameter/depth are passed into the drill candidate selector. Slot/pocket face groups and outer-profile traces are included for review but remain manual-review items until required widths/depths are measured.
+- `--recognition-report`: optional JSON output from `forgepilot-step-recognize`. Recognized hole diameter/depth are passed into the drill candidate selector. Slot/pocket face groups and outer-profile traces are included for review but remain manual-review items until required widths/depths are measured. The original native geometry and face-ID evidence is retained in the output report.
 - `tool_assemblies`: tool geometry/rating plus holder identity, gauge length and holder RPM limit.
 
 Supported automatic candidate matching is intentionally limited to:
