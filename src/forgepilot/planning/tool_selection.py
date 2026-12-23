@@ -7,9 +7,9 @@ engineer review using only the dimensions and limits supplied by the caller.
 from __future__ import annotations
 
 import re
+from collections.abc import Iterable
 from dataclasses import dataclass
 from enum import StrEnum
-from collections.abc import Iterable
 
 from forgepilot.domain import CuttingTool, Feature, FeatureKind, MachineProfile, ToolAssembly
 
