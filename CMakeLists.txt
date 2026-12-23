@@ -41,5 +41,8 @@ FetchContent_Declare(
     GIT_SHALLOW FALSE
 )
 FetchContent_MakeAvailable(OpenAutoPath)
+FetchContent_GetProperties(
+    OpenAutoPath SOURCE_DIR FORGEPILOT_OPENAUTOPATH_SOURCE_DIR
+)
 
 add_subdirectory(native)
