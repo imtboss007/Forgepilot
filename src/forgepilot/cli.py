@@ -42,7 +42,7 @@ def _load_request(data: dict[str, Any]) -> tuple[MachineProfile, str, list[Featu
         Feature(
             kind=FeatureKind(item["kind"]),
             identifier=str(item["identifier"]),
-            confidence=float(item["confidence"]),
+            confidence=_optional_float(item, "confidence"),
             source=str(item["source"]),
             diameter_mm=_optional_float(item, "diameter_mm"),
             width_mm=_optional_float(item, "width_mm"),
@@ -50,7 +50,7 @@ def _load_request(data: dict[str, Any]) -> tuple[MachineProfile, str, list[Featu
             tolerance_mm=_optional_float(item, "tolerance_mm"),
             requires_review=bool(item.get("requires_review", True)),
         )
-        for item in data["features"]
+        for item in data.get("features", [])
     ]
 
     assemblies: list[ToolAssembly] = []
@@ -83,9 +83,108 @@ def _optional_float(data: dict[str, Any], key: str) -> float | None:
     return None if value is None else float(value)
 
 
-def build_review_report(data: dict[str, Any]) -> dict[str, Any]:
-    """Build a review-only tool selection report from a validated job request."""
-    machine, material, features, assemblies = _load_request(data)
+
+def _features_from_native_report(report: dict[str, Any]) -> list[Feature]:
+    """Convert native recognition evidence without inventing confidence or dimensions."""
+    if report.get("status") != "ok":
+        raise ValueError("Native recognition report status must be 'ok'")
+
+    source_file = str(report.get("input", "STEP model"))
+    features: list[Feature] = []
+
+    def add_feature(
+        *,
+        kind: FeatureKind,
+        identifier: str,
+        provenance: str,
+        diameter_mm: float | None = None,
+        width_mm: float | None = None,
+        depth_mm: float | None = None,
+    ) -> None:
+        features.append(
+            Feature(
+                kind=kind,
+                identifier=identifier,
+                confidence=None,
+                source=f"OpenAutoPath recognition of {source_file}: {provenance}",
+                diameter_mm=diameter_mm,
+                width_mm=width_mm,
+                depth_mm=depth_mm,
+                requires_review=True,
+            )
+        )
+
+    for index, hole in enumerate(report.get("hole_geometry", []), start=1):
+        raw_kind = str(hole.get("kind", "unknown"))
+        kind = {
+            "countersink_hole": FeatureKind.COUNTERSINK,
+        }.get(raw_kind)
+        if kind is None:
+            try:
+                kind = FeatureKind(raw_kind)
+            except ValueError:
+                kind = FeatureKind.UNKNOWN
+
+        face_ids = hole.get("source_face_ids", [])
+        provenance = (
+            f"hole geometry; source faces {', '.join(map(str, face_ids))}"
+            if face_ids
+            else "hole geometry; source faces not supplied"
+        )
+        add_feature(
+            kind=kind,
+            identifier=f"STEP-H-{index:03d}",
+            provenance=provenance,
+            diameter_mm=_optional_float(hole, "diameter_mm"),
+            depth_mm=_optional_float(hole, "depth_mm"),
+        )
+
+    for index, traced in enumerate(report.get("three_axis_features", []), start=1):
+        raw_kind = str(traced.get("kind", "unknown"))
+        kind = (
+            FeatureKind.SLOT if raw_kind == "blind_slot"
+            else FeatureKind.POCKET if raw_kind == "blind_pocket"
+            else FeatureKind.UNKNOWN
+        )
+        faces = traced.get("face_ids", [])
+        axis = str(traced.get("axis", "unspecified"))
+        root = str(traced.get("root_face_id", "unspecified"))
+        add_feature(
+            kind=kind,
+            identifier=f"STEP-3AX-{index:03d}",
+            provenance=(
+                f"three-axis {raw_kind} topology trace; axis {axis}; root face {root}; "
+                f"faces {', '.join(map(str, faces))}. Width/depth are not measured."
+            ),
+        )
+
+    for index, profile in enumerate(report.get("outer_profile_features", []), start=1):
+        axis = str(profile.get("axis", "unspecified"))
+        root = str(profile.get("root_face_id", "unspecified"))
+        faces = profile.get("machining_face_ids", [])
+        add_feature(
+            kind=FeatureKind.OUTER_PROFILE,
+            identifier=f"STEP-PROFILE-{index:03d}",
+            provenance=(
+                f"three-axis outer-profile trace; axis {axis}; root face {root}; "
+                f"machining faces {', '.join(map(str, faces))}. Profile depth is not measured."
+            ),
+        )
+
+    return features
+
+def build_review_report(
+    data: dict[str, Any],
+    native_recognition: dict[str, Any] | None = None,
+) -> dict[str, Any]:
+    """Build a review-only tool report from confirmed and/or native features."""
+    request = dict(data)
+    if native_recognition is not None:
+        request["features"] = [
+            *request.get("features", []),
+            *_features_from_native_report(native_recognition),
+        ]
+    machine, material, features, assemblies = _load_request(request)
     results = []
     for feature in features:
         selection = select_tool_for_feature(
@@ -95,6 +194,9 @@ def build_review_report(data: dict[str, Any]) -> dict[str, Any]:
         results.append(
             {
                 "feature_id": selection.feature_id,
+                "feature_kind": feature.kind.value,
+                "source": feature.source,
+                "recognition_confidence": feature.confidence,
                 "status": selection.status.value,
                 "requires_engineer_review": selection.requires_engineer_review,
                 "selected_tool": (
@@ -140,13 +242,29 @@ def main(argv: list[str] | None = None) -> int:
     )
     parser.add_argument("job_json", type=Path, help="Path to the ForgePilot job JSON file")
     parser.add_argument("-o", "--output", type=Path, help="Write report JSON to this path")
+    parser.add_argument(
+        "-r",
+        "--recognition-report",
+        type=Path,
+        help="Optional JSON output from forgepilot-step-recognize",
+    )
     args = parser.parse_args(argv)
 
     try:
         request = json.loads(args.job_json.read_text(encoding="utf-8"))
         if not isinstance(request, dict):
             raise TypeError("Job JSON root must be an object")
-        report = build_review_report(request)
+        native_recognition = None
+        if args.recognition_report:
+            recognition_path = args.recognition_report
+            if not recognition_path.is_absolute():
+                recognition_path = args.job_json.parent / recognition_path
+            native_recognition = json.loads(
+                recognition_path.read_text(encoding="utf-8")
+            )
+            if not isinstance(native_recognition, dict):
+                raise TypeError("Native recognition report root must be an object")
+        report = build_review_report(request, native_recognition)
         rendered = json.dumps(report, indent=2) + "\n"
         if args.output:
             args.output.write_text(rendered, encoding="utf-8")
