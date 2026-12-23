@@ -26,9 +26,12 @@
 - Versioned machine/tool libraries with provenance.
 
 ## Phase 4 — process planning
-- Setup and orientation planning.
-- Operation sequencing and rough/semi-finish/finish strategies.
-- Tool selection constrained by reach, diameter, material and machine limits.
+- [x] First review-only tool candidate selector for confirmed holes, slots, pockets and profiles.
+- [x] JSON job input and CLI report for operator-confirmed feature data.
+- [ ] Setup and orientation planning.
+- [ ] Operation sequencing and rough/semi-finish/finish strategies.
+- [ ] Expand tool selection for threads, counterbores, countersinks and chamfers with required geometry metadata.
+- [ ] Validate tool/holder reach, gauge length and machine envelope using full assembly geometry.
 - Cutting parameter recommendations with source and confidence.
 - Human approval of each setup and operation.
 
