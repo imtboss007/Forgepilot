@@ -28,6 +28,11 @@ set(FORGEPILOT_OPENAUTOPATH_COMMIT
 set(OAP_BUILD_GUI OFF CACHE BOOL "Disable OpenAutoPath desktop application" FORCE)
 set(OAP_DEPLOY_RUNTIME OFF CACHE BOOL "Disable desktop runtime deployment" FORCE)
 set(OAP_INSTALL_DEVELOPMENT OFF CACHE BOOL "Disable upstream SDK installation" FORCE)
+option(FORGEPILOT_BUILD_UPSTREAM_TESTS
+    "Build the pinned OpenAutoPath test targets" OFF
+)
+set(BUILD_TESTING ${FORGEPILOT_BUILD_UPSTREAM_TESTS}
+    CACHE BOOL "Build upstream OpenAutoPath tests" FORCE)
 
 FetchContent_Declare(
     OpenAutoPath
