@@ -1,0 +1,85 @@
+{
+  "schema": "oap-tool-library",
+  "version": 1,
+  "library": {
+    "id": "forgepilot-ci-example",
+    "name": "ForgePilot CI example only",
+    "machine": "Example 3-axis VMC - not a machine profile",
+    "description": "Synthetic CI test data only. Speeds and feeds are not production recommendations.",
+    "attributes": {},
+    "tools": [
+      {
+        "id": "demo-drill-6",
+        "name": "Synthetic 6 mm drill",
+        "type": "drill",
+        "geometry": {
+          "diameter": 6,
+          "cutting_edge_length": 25,
+          "overall_length": 65,
+          "corner_radius": 0,
+          "tip_angle": 118,
+          "tip_compensation": 0,
+          "shank_diameter": 6,
+          "holder_diameter": 20,
+          "holder_length": 35,
+          "spindle_envelope_diameter": 0,
+          "spindle_envelope_length": 0
+        },
+        "note": "Synthetic CI fixture only",
+        "through_coolant": false,
+        "attributes": {}
+      },
+      {
+        "id": "demo-drill-8",
+        "name": "Synthetic 8 mm drill",
+        "type": "drill",
+        "geometry": {
+          "diameter": 8,
+          "cutting_edge_length": 25,
+          "overall_length": 65,
+          "corner_radius": 0,
+          "tip_angle": 118,
+          "tip_compensation": 0,
+          "shank_diameter": 8,
+          "holder_diameter": 22,
+          "holder_length": 35,
+          "spindle_envelope_diameter": 0,
+          "spindle_envelope_length": 0
+        },
+        "note": "Synthetic CI fixture only",
+        "through_coolant": false,
+        "attributes": {}
+      }
+    ],
+    "controllers": [
+      {
+        "tool_number": 1,
+        "tool_id": "demo-drill-6",
+        "coolant": "off",
+        "cutting": {
+          "spindle_speed": 1000,
+          "horizontal_feed": 100,
+          "vertical_feed": 60,
+          "horizontal_rapid": 0,
+          "vertical_rapid": 0,
+          "peck_depth": 5,
+          "drill_cycle": "auto"
+        }
+      },
+      {
+        "tool_number": 2,
+        "tool_id": "demo-drill-8",
+        "coolant": "off",
+        "cutting": {
+          "spindle_speed": 800,
+          "horizontal_feed": 80,
+          "vertical_feed": 50,
+          "horizontal_rapid": 0,
+          "vertical_rapid": 0,
+          "peck_depth": 4,
+          "drill_cycle": "auto"
+        }
+      }
+    ]
+  }
+}
