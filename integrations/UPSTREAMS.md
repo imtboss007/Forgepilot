@@ -4,12 +4,32 @@ This is an evaluation register, not a statement that these projects have already
 
 | Project | Candidate role | Licence / obligations | Current decision |
 |---|---|---|---|
-| [OpenAutoPath](https://github.com/dialoug/OpenAutoPath) | Main desktop CAD/CAM foundation; STEP, feature recognition, hole/pocket/profile paths, stock simulation | Repository reports MIT for its own code; embedded dependencies have separate licences. Review THIRD_PARTY_NOTICES and exact commit. | Primary candidate; inspect build, API seams, tests and limitations before pinning. |
+| [OpenAutoPath](https://github.com/dialoug/OpenAutoPath) | STEP/XCAF loading, 3-axis feature recognition, machining libraries and stock simulation | MIT for upstream code; dependencies retain separate licences. Preserve upstream LICENSE and THIRD_PARTY_NOTICES. | Pinned optional native backend at `778ef2b19cf268fffcd8121e57930c05a3b28331`; ForgePilot bridge currently imports STEP and returns recognized feature/face identities. Toolpath API integration remains a separate milestone. |
 | [FreeCAD](https://github.com/FreeCAD/FreeCAD) | CAD interoperability, Path workbench ecosystem, file import/export | LGPL family; verify exact version, modules, plugins and distribution requirements. | Evaluate as interoperability/algorithm source; avoid duplicating OpenAutoPath workflows. |
 | [OpenCAMLib](https://github.com/aewallin/opencamlib) | Toolpath algorithms | LGPL-2.1-or-later | Candidate library; confirm API/build compatibility and preserve notices. |
 | [OCCT](https://github.com/Open-Cascade-SAS/OCCT) | B-rep geometry kernel | LGPL-2.1 with OCCT exception | Geometry foundation; confirm version and distribution obligations. |
 | [Clipper2](https://github.com/AngusJohnson/Clipper2) | 2D polygon offsets and operations | Boost Software License 1.0 | Candidate where geometry semantics match. |
 | [PyCAM](https://github.com/SebKuzminsky/pycam) | Historical/reference CAM algorithms | Verify repository status and licence at exact revision | Research only until maintenance and compatibility are established. |
+
+## OpenAutoPath native integration
+
+ForgePilot pins OpenAutoPath to immutable commit
+`778ef2b19cf268fffcd8121e57930c05a3b28331`. The optional CMake backend in
+`CMakeLists.txt` fetches that exact revision and builds the upstream core
+libraries without its desktop GUI. The original Python package and its tests do
+not require CMake, Qt or OCCT because the native backend is disabled by default.
+
+The current bridge uses upstream `OAP::Analysis` and `OAP::Recognition` APIs:
+`AnalysisPipeline` reads STEP through XCAF/OCCT, `StepIndexer` preserves
+topology identity, and `FeatureRecognizer` reports recognized holes, slots,
+pockets and face IDs. The `forgepilot-step-recognize` executable emits a
+JSON recognition summary. It does not yet assign ForgePilot tools, generate
+toolpaths, simulate stock removal, postprocess NC or certify collisions.
+
+See [native backend instructions](../native/README.md). Upstream's MIT licence
+and third-party notices remain applicable to the fetched source and any
+redistribution. ForgePilot's own source licence does not relicense dependency
+code.
 
 ## Mandatory intake checklist for every upstream
 
