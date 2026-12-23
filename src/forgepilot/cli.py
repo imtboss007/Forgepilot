@@ -145,7 +145,7 @@ def main(argv: list[str] | None = None) -> int:
     try:
         request = json.loads(args.job_json.read_text(encoding="utf-8"))
         if not isinstance(request, dict):
-            raise ValueError("Job JSON root must be an object")
+            raise TypeError("Job JSON root must be an object")
         report = build_review_report(request)
         rendered = json.dumps(report, indent=2) + "\n"
         if args.output:
