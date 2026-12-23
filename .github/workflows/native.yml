@@ -1,0 +1,68 @@
+name: Native STEP backend
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "CMakeLists.txt"
+      - "native/**"
+      - ".github/workflows/native.yml"
+  pull_request:
+    paths:
+      - "CMakeLists.txt"
+      - "native/**"
+      - ".github/workflows/native.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: forgepilot-native-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  linux-core:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    defaults:
+      run:
+        shell: micromamba-shell {0}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Qt and OpenCASCADE
+        uses: mamba-org/setup-micromamba@v3
+        with:
+          environment-file: native/ci-environment.yml
+          init-shell: none
+          cache-environment: true
+      - name: Configure pinned OpenAutoPath and ForgePilot bridge
+        run: |
+          cmake -S . -B build-native -G Ninja \
+            -DCMAKE_BUILD_TYPE=Release \
+            "-DCMAKE_PREFIX_PATH=$CONDA_PREFIX" \
+            "-DFETCHCONTENT_BASE_DIR=$RUNNER_TEMP/forgepilot-dependencies" \
+            -DOAP_OCCT_PROVIDER=PACKAGE \
+            -DOAP_BUILD_GUI=OFF \
+            -DOAP_DEPLOY_RUNTIME=OFF \
+            -DBUILD_TESTING=OFF \
+            -DFORGEPILOT_ENABLE_OPENAUTOPATH=ON
+      - name: Build STEP recognition executable
+        run: cmake --build build-native --target forgepilot-step-recognize --parallel 4
+      - name: Check CLI usage and exit contract
+        run: |
+          set +e
+          ./build-native/native/forgepilot-step-recognize
+          code=$?
+          set -e
+          test "$code" -eq 64
+      - name: Upload CMake and compiler logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: forgepilot-native-build-logs
+          path: |
+            build-native/CMakeFiles/CMakeOutput.log
+            build-native/CMakeFiles/CMakeError.log
+            build-native/build.ninja
+          if-no-files-found: ignore
