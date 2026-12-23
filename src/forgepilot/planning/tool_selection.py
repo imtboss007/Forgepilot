@@ -9,7 +9,7 @@ from __future__ import annotations
 import re
 from dataclasses import dataclass
 from enum import StrEnum
-from typing import Iterable
+from collections.abc import Iterable
 
 from forgepilot.domain import CuttingTool, Feature, FeatureKind, MachineProfile, ToolAssembly
 
@@ -127,8 +127,10 @@ def select_tool_for_feature(
             None,
             (),
             (
-                "No supplied tool assembly satisfies the feature family, geometry, reach "
-                "and declared material compatibility constraints.",
+                (
+                    "No supplied tool assembly satisfies the feature family, geometry, reach "
+                    ""and declared material compatibility constraints."
+                ),
                 "Do not substitute a tool by guesswork; review the feature and tool library.",
             ),
         )
