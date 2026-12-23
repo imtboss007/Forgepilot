@@ -23,3 +23,14 @@ target_compile_features(forgepilot-step-recognize PRIVATE cxx_std_20)
 target_link_libraries(forgepilot-step-recognize
     PRIVATE ForgePilot::OpenAutoPathBridge
 )
+
+add_executable(forgepilot-holepaths
+    src/holepaths.cpp
+)
+target_compile_features(forgepilot-holepaths PRIVATE cxx_std_20)
+target_link_libraries(forgepilot-holepaths
+    PRIVATE
+        ForgePilot::OpenAutoPathBridge
+        OAP::ToolpathAdapter
+        OAP::ToolLibrary
+)
