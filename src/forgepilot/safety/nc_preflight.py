@@ -27,6 +27,9 @@ class Finding:
 
 _WORD = re.compile(r"([A-Z])\s*([+-]?(?:\d+(?:\.\d*)?|\.\d+))", re.IGNORECASE)
 _ALLOWED_LETTERS = set("NGXYZIJKRFSTHPM")
+# Deliberately narrow generic subset. Controller-specific extensions remain unsupported.
+_SUPPORTED_G = {0, 1, 2, 3, 17, 18, 19, 20, 21, 40, 43, 49, 54, 55, 56, 57, 58, 59, 80, 90, 91}
+_SUPPORTED_M = {0, 1, 3, 4, 5, 6, 8, 9, 30}
 
 
 def _strip_comments(line: str) -> str:
@@ -80,6 +83,20 @@ def preflight_nc(
         for letter, raw_value in words:
             values.setdefault(letter.upper(), []).append(float(raw_value))
 
+        for g_code in values.get("G", []):
+            if g_code not in _SUPPORTED_G:
+                findings.append(Finding(
+                    line_number, Severity.WARNING, "UNSUPPORTED_G_CODE",
+                    f"G{g_code:g} is outside the supported generic preflight subset",
+                ))
+
+        for m_code in values.get("M", []):
+            if m_code not in _SUPPORTED_M:
+                findings.append(Finding(
+                    line_number, Severity.WARNING, "UNSUPPORTED_M_CODE",
+                    f"M{m_code:g} is outside the supported generic preflight subset",
+                ))
+
         for spindle in values.get("S", []):
             if spindle < 0 or spindle > max_spindle_rpm:
                 findings.append(Finding(
@@ -102,8 +119,5 @@ def preflight_nc(
                         line_number, Severity.ERROR, "UNKNOWN_TOOL",
                         f"Tool T{tool_value:g} is not in the approved tool list",
                     ))
-
-        if any(code in values.get("M", []) for code in (float(0), float(1))):
-            pass  # M00/M01 are stops, not errors.
 
     return findings
