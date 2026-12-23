@@ -178,13 +178,9 @@ def build_review_report(
     native_recognition: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     """Build a review-only tool report from confirmed and/or native features."""
-    request = dict(data)
+    machine, material, features, assemblies = _load_request(data)
     if native_recognition is not None:
-        request["features"] = [
-            *request.get("features", []),
-            *_features_from_native_report(native_recognition),
-        ]
-    machine, material, features, assemblies = _load_request(request)
+        features.extend(_features_from_native_report(native_recognition))
     results = []
     for feature in features:
         selection = select_tool_for_feature(
