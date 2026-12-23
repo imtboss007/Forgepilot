@@ -7,7 +7,7 @@ target_compile_features(forgepilot_openautopath_bridge PUBLIC cxx_std_20)
 target_include_directories(forgepilot_openautopath_bridge
     PUBLIC
         "$<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>"
-    PRIVATE
+    PUBLIC
         "${FORGEPILOT_OPENAUTOPATH_SOURCE_DIR}/src"
 )
 target_link_libraries(forgepilot_openautopath_bridge
