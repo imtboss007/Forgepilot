@@ -27,13 +27,13 @@ The first target is **3-axis VMC milling**. The architecture is intended to expa
 
 ForgePilot will integrate rather than rewrite mature capabilities. The initial technical evaluation includes:
 
-- [OpenAutoPath](https://github.com/dialoug/OpenAutoPath) — C++20 / Qt / OpenCASCADE CAD-CAM foundation; MIT project licence. Its own documentation explicitly identifies limitations in collision certification and NC production validation.
+- [OpenAutoPath](https://github.com/dialoug/OpenAutoPath) — pinned optional native backend for STEP/XCAF loading and machining-feature recognition; MIT project licence. The bridge is at `native/` and its own documentation explicitly identifies limitations in collision certification and NC production validation.
 - [FreeCAD](https://github.com/FreeCAD/FreeCAD) — CAD and Path/CAM ecosystem; verify the exact module and licence obligations before reuse.
 - [OpenCAMLib](https://github.com/aewallin/opencamlib) — toolpath algorithms; LGPL-2.1-or-later.
 - [Open CASCADE](https://github.com/Open-Cascade-SAS/OCCT) — geometry kernel; review OCCT's LGPL exception and distribution obligations.
 - [Clipper2](https://github.com/AngusJohnson/Clipper2) — polygon offsetting; Boost Software License 1.0.
 
-No upstream code is copied into this repository by this initial scaffold. Each dependency must be pinned to a reviewed commit/version, its licence and notices retained, and its build/test status recorded before integration.
+The native bridge fetches OpenAutoPath at immutable commit `778ef2b19cf268fffcd8121e57930c05a3b28331` instead of copying its source into this repository. Its own MIT licence and third-party notices remain applicable. The native option is disabled by default and requires the upstream CAD dependencies; see [native backend instructions](native/README.md).
 
 ## Repository layout
 
@@ -44,6 +44,7 @@ src/forgepilot/
 tests/
 docs/
 integrations/   upstream evaluation and integration records
+native/         optional C++ STEP / feature-recognition bridge
 .github/workflows/
 ```
 
@@ -67,14 +68,16 @@ forgepilot-plan examples/vmc_tool_selection_job.json
 - [x] Review-only tool candidate selection for confirmed holes, slots, pockets and profiles
 - [x] JSON job intake and command-line tool-selection report
 - [x] Unit tests and CI workflow
-- [ ] STEP geometry ingestion through a selected CAD kernel
-- [ ] Feature recognition with confidence and provenance
+- [x] Optional native STEP/XCAF import and feature-recognition bridge (OpenAutoPath)
+- [ ] Build and validate the native backend on supported target platforms
+- [ ] Map recognized geometry into ForgePilot's machine/tool planning inputs
+- [ ] Feature confidence and provenance policy
 - [ ] Tool/holder collision and reach analysis
 - [ ] Setup, fixture and operation planning
 - [ ] Verified stock-removal simulation
 - [ ] Controller-specific postprocessors and machine prove-out
 
-See [the roadmap](docs/ROADMAP.md), [job input format](docs/INPUT_FORMAT.md), [safety model](docs/SAFETY.md), and [upstream evaluation](integrations/UPSTREAMS.md).
+See [the roadmap](docs/ROADMAP.md), [job input format](docs/INPUT_FORMAT.md), [native backend instructions](native/README.md), [safety model](docs/SAFETY.md), and [upstream evaluation](integrations/UPSTREAMS.md).
 
 ## Contribution principle
 
