@@ -12,6 +12,9 @@ license = { text = "Apache-2.0" }
 authors = [{ name = "ForgePilot contributors" }]
 dependencies = []
 
+[project.scripts]
+forgepilot-plan = "forgepilot.cli:main"
+
 [project.optional-dependencies]
 dev = ["pytest>=8.0", "ruff>=0.6"]
 
