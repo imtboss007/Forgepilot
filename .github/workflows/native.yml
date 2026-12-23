@@ -49,6 +49,8 @@ jobs:
             -DFORGEPILOT_ENABLE_OPENAUTOPATH=ON
       - name: Build STEP recognition executable
         run: cmake --build build-native --target forgepilot-step-recognize --parallel 4
+      - name: Build neutral hole-toolpath preview executable
+        run: cmake --build build-native --target forgepilot-holepaths --parallel 4
       - name: Check CLI usage and exit contract
         run: |
           set +e
@@ -56,6 +58,11 @@ jobs:
           code=$?
           set -e
           test "$code" -eq 64
+          set +e
+          ./build-native/native/forgepilot-holepaths
+          hole_code=$?
+          set -e
+          test "$hole_code" -eq 64
       - name: Run STEP recognition on upstream multi-feature test part
         run: |
           sample="$(find "$RUNNER_TEMP/forgepilot-dependencies" -type f -name cam_feature_test.stp -print -quit)"
@@ -63,6 +70,12 @@ jobs:
           ./build-native/native/forgepilot-step-recognize "$sample" > build-native/cam_feature_recognition.json
           jq '{status, units, faces, holes, slots, pockets, outer_profiles, three_axis_ok}' build-native/cam_feature_recognition.json
           jq -e '.status == "ok" and .holes == 8 and .slots == 2 and .outer_profiles == 6 and .three_axis_ok == true' build-native/cam_feature_recognition.json
+      - name: Generate neutral hole toolpath preview using synthetic CI tool library
+        run: |
+          sample="$(find "$RUNNER_TEMP/forgepilot-dependencies" -type f -name cam_feature_test.stp -print -quit)"
+          ./build-native/native/forgepilot-holepaths "$sample" examples/ci_example_tool_library.oaptl build-native/holepaths_preview.json
+          jq '{status, recognized_hole_segments, ready_hole_inputs, operation_count, move_count, coverage, validation, production_safety_evidence, nc_generated, collision_validation}' build-native/holepaths_preview.json
+          jq -e '.status == "preview_generated" and .operation_count > 0 and .move_count > 0 and .nc_generated == false and .collision_validation == "not_performed" and .production_safety_evidence.complete == false' build-native/holepaths_preview.json
       - name: Upload CMake and compiler logs
         if: always()
         uses: actions/upload-artifact@v4
@@ -73,4 +86,5 @@ jobs:
             build-native/CMakeFiles/CMakeError.log
             build-native/build.ninja
             build-native/cam_feature_recognition.json
+            build-native/holepaths_preview.json
           if-no-files-found: ignore
