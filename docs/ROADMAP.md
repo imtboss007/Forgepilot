@@ -7,10 +7,12 @@
 - Audit upstream code, dependencies and licence obligations.
 
 ## Phase 1 — CAD intake and geometry truth
-- STEP import using the selected OpenCASCADE integration.
-- Preserve source file identity, units, coordinate systems and model topology.
-- Add drawing ingestion for PDF/DXF as a separate evidence source.
-- Never infer a missing dimension or datum without marking it unknown.
+- [x] STEP import using the pinned OpenAutoPath/OpenCASCADE integration.
+- [x] Preserve STEP unit count, face identity and recognized hole geometry/three-axis topology in a machine-readable report.
+- [ ] Drawing ingestion for PDF/DXF as a separate evidence source.
+- [ ] Preserve drawing-to-CAD coordinate/datum alignment and annotation provenance.
+- [ ] Preserve full source file identity, units, coordinate systems and model topology across all supported CAD formats.
+- [ ] Never infer a missing dimension or datum without marking it unknown.
 - Link every recognized feature to source faces/edges and drawing annotations.
 
 ## Phase 2 — VMC feature intelligence
@@ -36,6 +38,9 @@
 - Human approval of each setup and operation.
 
 ## Phase 5 — toolpaths and verification
+- [x] Integrate the upstream automatic hole-toolpath service behind a native preview command (NC disabled; collision scene not provided; runtime gate in CI).
+- [ ] Validate native hole toolpath preview across multiple real-world STEP test parts and registered tool libraries.
+- [ ] Measure slot/pocket width and depth from recognized topology and connect those features to pocket/profile generation.
 - Integrate mature CAM algorithms rather than inventing geometry kernels.
 - Stock-removal simulation and remaining-stock comparison.
 - Cutter, shank, holder, fixture and machine collision analysis.
