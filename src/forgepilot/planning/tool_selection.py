@@ -128,8 +128,10 @@ def select_tool_for_feature(
             (),
             (
                 (
-                    "No supplied tool assembly satisfies the feature family, geometry, reach "
-                    ""and declared material compatibility constraints."
+                    (
+                        "No supplied tool assembly satisfies the feature family, geometry, reach "
+                        + "and declared material compatibility constraints."
+                    )
                 ),
                 "Do not substitute a tool by guesswork; review the feature and tool library.",
             ),
