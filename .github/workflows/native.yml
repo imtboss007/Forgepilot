@@ -61,8 +61,8 @@ jobs:
           sample="$(find "$RUNNER_TEMP/forgepilot-dependencies" -type f -name cam_feature_test.stp -print -quit)"
           test -n "$sample"
           ./build-native/native/forgepilot-step-recognize "$sample" > build-native/cam_feature_recognition.json
-          cat build-native/cam_feature_recognition.json
-          jq -e '.status == "ok" and .holes > 0 and .three_axis_ok == true' build-native/cam_feature_recognition.json
+          jq '{status, units, faces, holes, slots, pockets, outer_profiles, three_axis_ok}' build-native/cam_feature_recognition.json
+          jq -e '.status == "ok" and .holes == 8 and .slots == 2 and .outer_profiles == 6 and .three_axis_ok == true' build-native/cam_feature_recognition.json
       - name: Upload CMake and compiler logs
         if: always()
         uses: actions/upload-artifact@v4
@@ -72,4 +72,5 @@ jobs:
             build-native/CMakeFiles/CMakeOutput.log
             build-native/CMakeFiles/CMakeError.log
             build-native/build.ninja
+            build-native/cam_feature_recognition.json
           if-no-files-found: ignore
