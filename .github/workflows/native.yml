@@ -75,7 +75,7 @@ jobs:
           sample="$(find "$RUNNER_TEMP/forgepilot-dependencies" -type f -name cam_feature_test.stp -print -quit)"
           ./build-native/native/forgepilot-holepaths "$sample" examples/ci_example_tool_library.oaptl build-native/holepaths_preview.json
           jq '{status, recognized_hole_segments, ready_hole_inputs, operation_count, move_count, coverage, validation, production_safety_evidence, nc_generated, collision_validation}' build-native/holepaths_preview.json
-          jq -e '.status == "preview_generated" and .operation_count > 0 and .move_count > 0 and .nc_generated == false and .collision_validation == "not_performed" and .production_safety_evidence.complete == false' build-native/holepaths_preview.json
+          jq -e '.status == "preview_generated" and .recognized_hole_segments == 8 and .ready_hole_inputs == 8 and .operation_count > 0 and .move_count > 0 and .coverage.audited == true and .coverage.complete == true and .coverage.covered_hole_segments == 8 and .coverage.uncovered_count == 0 and .coverage.blocking_issue_count == 0 and .validation.ok == true and .nc_generated == false and .collision_validation == "not_performed" and .production_safety_evidence.complete == false' build-native/holepaths_preview.json
       - name: Upload CMake and compiler logs
         if: always()
         uses: actions/upload-artifact@v4
