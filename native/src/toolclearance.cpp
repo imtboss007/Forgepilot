@@ -223,9 +223,9 @@ void print_usage(const char* executable)
               << " <tool-envelope.json> <gauge-to-machine-3x4.csv> <clearance-mm>"
               << " <obstacle.step> [obstacle.step ...]"
               << " [--obstacle-transform <obstacle.step> <local-to-machine-3x4.csv>]"
-              << " [--report <report.json>]\\n"
-              << "Obstacle STEP files must use millimetres and the common machine frame unless transformed.\\n"
-              << "Only static non-cutting tool component clearance is checked; cutter engagement is excluded.\\n";
+              << " [--report <report.json>]\n"
+              << "Obstacle STEP files must use millimetres and the common machine frame unless transformed.\n"
+              << "Only static non-cutting tool component clearance is checked; cutter engagement is excluded.\n";
 }
 }  // namespace
 
@@ -301,11 +301,11 @@ int main(int argc, char** argv)
             std::ofstream report(report_path, std::ios::binary);
             if (!report) throw std::runtime_error("Cannot write report: " + report_path);
             report.write(output.constData(), output.size());
-            report << '\\n';
+            report << '\n';
             if (!report) throw std::runtime_error("Failed writing report: " + report_path);
         } else {
             std::cout.write(output.constData(), output.size());
-            std::cout << '\\n';
+            std::cout << '\n';
         }
         // Exit zero denotes report generation, not a clearance approval.
         // Consumers must inspect JSON status: passed versus blocked.
@@ -313,10 +313,10 @@ int main(int argc, char** argv)
     } catch (const Standard_Failure& failure) {
         const char* message = failure.GetMessageString();
         std::cerr << "forgepilot-tool-clearance: "
-                  << (message != nullptr ? message : "OpenCASCADE failure") << '\\n';
+                  << (message != nullptr ? message : "OpenCASCADE failure") << '\n';
         return 2;
     } catch (const std::exception& error) {
-        std::cerr << "forgepilot-tool-clearance: " << error.what() << '\\n';
+        std::cerr << "forgepilot-tool-clearance: " << error.what() << '\n';
         return 2;
     }
 }

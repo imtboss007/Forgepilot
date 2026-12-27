@@ -10,6 +10,7 @@
 #include <Standard_Failure.hxx>
 
 #include <algorithm>
+#include <array>
 #include <cmath>
 #include <fstream>
 #include <iostream>
@@ -294,9 +295,9 @@ void print_usage(const char* executable)
               << " <tool-envelope.json> <toolpath-gauge-poses.json> <clearance-mm>"
               << " <obstacle.step> [obstacle.step ...]"
               << " [--obstacle-transform <obstacle.step> <local-to-machine-3x4.csv>]"
-              << " [--report <report.json>]\\n"
-              << "Pose JSON must contain machine-frame tool gauge-plane waypoints and one fixed orientation.\\n"
-              << "The sweep is a conservative cylindrical superset; it is not exact swept CAD.\\n";
+              << " [--report <report.json>]\n"
+              << "Pose JSON must contain machine-frame tool gauge-plane waypoints and one fixed orientation.\n"
+              << "The sweep is a conservative cylindrical superset; it is not exact swept CAD.\n";
 }
 }  // namespace
 
@@ -375,21 +376,21 @@ int main(int argc, char** argv)
             std::ofstream report(report_path, std::ios::binary);
             if (!report) throw std::runtime_error("Cannot write report: " + report_path);
             report.write(output.constData(), output.size());
-            report << '\\n';
+            report << '\n';
             if (!report) throw std::runtime_error("Failed writing report: " + report_path);
         } else {
             std::cout.write(output.constData(), output.size());
-            std::cout << '\\n';
+            std::cout << '\n';
         }
         // Exit zero denotes report generation, not a clearance approval.
         return 0;
     } catch (const Standard_Failure& failure) {
         const char* message = failure.GetMessageString();
         std::cerr << "forgepilot-tool-sweep-clearance: "
-                  << (message != nullptr ? message : "OpenCASCADE failure") << '\\n';
+                  << (message != nullptr ? message : "OpenCASCADE failure") << '\n';
         return 2;
     } catch (const std::exception& error) {
-        std::cerr << "forgepilot-tool-sweep-clearance: " << error.what() << '\\n';
+        std::cerr << "forgepilot-tool-sweep-clearance: " << error.what() << '\n';
         return 2;
     }
 }
