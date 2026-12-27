@@ -683,3 +683,21 @@ Do not mark Stage C complete until the corrected native and Python workflows pas
 | Stock removal / gouge / remaining stock | NOT STARTED | Separate subsequent stage. |
 
 Stage D is an engineering building block, not a complete collision workflow until actual generated CAM operations can be mapped into the explicit gauge-plane pose contract with independently tested datum and setup transformations. CI must pass on the final commit before this slice is marked validated.
+
+
+### Q. Hole-preview-to-gauge-pose integration — 2026-12-27
+
+| Item | Status | Evidence / boundary |
+|---|---|---|
+| Explicit hole-preview coordinate frame | IMPLEMENTED, CI PENDING | Hole operations and root preview identify STEP model-world coordinates; no implicit machine transform is applied. |
+| Per-operation inward axis metadata | IMPLEMENTED, CI PENDING | Normalized axis is derived from operation entry to bottom and retained in the neutral preview. |
+| Tool identity on measured envelope | IMPLEMENTED | Optional paired tool_number/tool_id fields; the pose adapter requires both and matches them to the operation. |
+| STEP-world to machine rigid-transform validation | IMPLEMENTED | Exporter requires a finite, right-handed orthonormal 3x4 transform. |
+| Cutter-end to gauge-plane conversion | IMPLEMENTED, CI PENDING | Uses measured cutter segment minimum Z relative to the gauge plane; operation diameter is checked against the declared cutter envelope. |
+| Discontinuous path rejection | IMPLEMENTED | No artificial motion segments are invented between disconnected move records. |
+| Multi-operation sweep report | IMPLEMENTED, CI PENDING | Native sweep CLI accepts a paths[] bundle and evaluates each matched operation separately. |
+| Actual hole-preview end-to-end integration | CI PENDING | Native CI converts generated hole previews for matching tool identities and sweeps the bundle against a STEP obstacle. |
+| Slot/pocket pose conversion | NOT IMPLEMENTED | Needs a separate verified path-reference and operation-axis mapping. |
+| Rotary/tilting axes and machine kinematics | NOT IMPLEMENTED | Fixed-orientation engine only. |
+
+The path-point contract follows the pinned OpenAutoPath hole implementation: the hole frame origin is the resolved entry point, the axis points entry-to-bottom, and strategy move points are built from this frame. The exporter retains the STEP-world datum and applies only the separately supplied machine transform. Do not infer or silently substitute WCS transforms.

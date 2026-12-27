@@ -134,6 +134,23 @@ Optional obstacle-local transforms use the same \`--obstacle-transform <step> <3
 **Limitations:** fixed orientation only; no rotary/tilting axes, changing tool attitude, machine kinematics, stock removal, controller postprocessing or NC output. The conservative distance is a lower bound to the actual swept geometry, not an exact physical clearance. The pose file is not auto-generated from existing CAM previews until their setup coordinate transforms and gauge-plane reference are explicit and tested.
 
 
+## Connecting neutral hole previews to swept clearance
+
+OpenAutoPath's pinned hole strategy emits move coordinates in **STEP model-world** coordinates. Each hole frame is anchored at the resolved entry point, with the inward tool axis running from \`entry_mm\` to \`bottom_mm\`. ForgePilot's neutral hole preview identifies this frame and the path-point reference; it does not claim those points are already machine coordinates.
+
+The measured tool envelope must include matching top-level \`tool_number\` and \`tool_id\` fields. Its cutter segment must describe the cutter-end reference position and diameter below the gauge plane. Convert the preview using an operator-supplied STEP-world-to-machine transform:
+
+~~~sh
+python -m pip install -e .
+forgepilot-holepath-poses holepaths.json tool-envelope.json step-world-to-machine.csv tool-poses.json
+forgepilot-tool-sweep-clearance tool-envelope.json tool-poses.json 1.0 stock.step fixture.step --report sweep-report.json
+~~~
+
+The adapter checks tool number, tool ID, cutter diameter, axis metadata and move continuity. It derives a fixed tool orientation from the operation axis and offsets the cutter-end reference to the gauge plane using the declared cutter Z minimum. Unmatched tools are listed as excluded; malformed matched operations fail closed. The swept CLI accepts the resulting \`paths[]\` bundle and reports each operation separately.
+
+This bridge currently supports fixed-axis hole operations only. Slot/pocket pose mapping, variable tool orientation, rotary axes and machine kinematics remain separate work. Verify the STEP-to-machine transform direction, work datum, tool envelope, cutter-end reference and setup alignment before relying on a clearance result. Conservative sweeps can report false positives and are not collision certificates or NC authorization.
+
+
 ## Build
 
 The native backend is optional. Python installation and Python CI do not fetch or compile OCCT/Qt dependencies.

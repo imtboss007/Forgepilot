@@ -175,6 +175,11 @@ def build_pose_bundle(
     if not cutter_tip_positions:
         raise ValueError("Tool envelope must include a measured cutter component")
     cutter_tip_z_mm = min(cutter_tip_positions)
+    cutter_diameter_mm = 2.0 * max(
+        _finite_number(item.get("radius_mm"), "cutter radius_mm")
+        for item in segments
+        if isinstance(item, dict) and item.get("role") == "cutter"
+    )
     if cutter_tip_z_mm >= 0:
         raise ValueError("Cutter-end reference must lie below the gauge plane")
 
@@ -207,6 +212,15 @@ def build_pose_bundle(
             (bottom[0] - entry[0], bottom[1] - entry[1], bottom[2] - entry[2]),
             f"{operation_id} entry-to-bottom axis",
         )
+        operation_tool_diameter = _finite_number(
+            operation.get("tool_diameter_mm"), f"{operation_id}.tool_diameter_mm"
+        )
+        diameter_tolerance = max(1.0e-3, operation_tool_diameter * 1.0e-4)
+        if abs(operation_tool_diameter - cutter_diameter_mm) > diameter_tolerance:
+            raise ValueError(
+                f"{operation_id} tool diameter {operation_tool_diameter:g} mm does not "
+                f"match measured cutter envelope diameter {cutter_diameter_mm:g} mm"
+            )
         axis_metadata = _normalize(
             _vector3(
                 operation.get("tool_axis_inward_step_world"),
@@ -274,6 +288,8 @@ def build_pose_bundle(
             "source_coordinate_frame": "step_model_world",
             "source_path_point_reference": "cutter_end_reference_point",
             "cutter_tip_z_mm": cutter_tip_z_mm,
+        "cutter_envelope_diameter_mm": cutter_diameter_mm,
+            "cutter_envelope_diameter_mm": cutter_diameter_mm,
             "gauge_plane_offset_from_cutter_end_mm": -cutter_tip_z_mm,
         })
 

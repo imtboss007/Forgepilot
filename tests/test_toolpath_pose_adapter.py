@@ -14,7 +14,7 @@ def _envelope(tool_number=1, tool_id="demo-drill-6"):
         "tool_number": tool_number,
         "tool_id": tool_id,
         "segments": [
-            {"role": "cutter", "z_min_mm": -100.0, "z_max_mm": -75.0},
+            {"role": "cutter", "radius_mm": 3.0, "z_min_mm": -100.0, "z_max_mm": -75.0},
             {"role": "shank", "z_min_mm": -75.0, "z_max_mm": -60.0},
             {"role": "holder", "z_min_mm": -60.0, "z_max_mm": -10.0},
         ],
@@ -28,6 +28,7 @@ def _operation(tool_number=1, tool_id="demo-drill-6"):
         "tool_id": tool_id,
         "entry_mm": [0.0, 0.0, 0.0],
         "bottom_mm": [0.0, 0.0, -20.0],
+        "tool_diameter_mm": 6.0,
         "tool_axis_inward_step_world": [0.0, 0.0, -1.0],
         "moves": [
             {"from_mm": [0.0, 0.0, 0.0], "to_mm": [0.0, 0.0, -5.0]},
@@ -54,6 +55,7 @@ def test_exports_tool_tip_path_as_gauge_plane_poses():
         _preview([_operation()]), _envelope(), IDENTITY, (0.0, 0.0, 0.0), "identity.csv"
     )
     assert result["matched_operation_count"] == 1
+    assert result["cutter_envelope_diameter_mm"] == pytest.approx(6.0)
     path = result["paths"][0]
     assert path["coordinate_frame"] == "machine_frame"
     assert path["pose_reference"] == "tool_gauge_plane"
@@ -123,3 +125,12 @@ def test_no_tool_identity_cannot_be_inferred():
     envelope.pop("tool_id")
     with pytest.raises(ValueError, match="tool_id"):
         build_pose_bundle(_preview([_operation()]), envelope, IDENTITY, (0.0, 0.0, 0.0), "identity.csv")
+
+
+def test_cutter_diameter_must_match_selected_preview_tool():
+    operation = _operation()
+    operation["tool_diameter_mm"] = 8.0
+    with pytest.raises(ValueError, match="does not match measured cutter envelope"):
+        build_pose_bundle(
+            _preview([operation]), _envelope(), IDENTITY, (0.0, 0.0, 0.0), "identity.csv"
+        )

@@ -14,7 +14,7 @@
     {
       "component": "holder_body",
       "role": "holder",
-      "radius_mm": 25.0,
+      "radius_mm": 10.0,
       "z_min_mm": -60.0,
       "z_max_mm": -10.0,
       "source": "synthetic CI envelope fixture",
@@ -24,7 +24,7 @@
     {
       "component": "shank",
       "role": "shank",
-      "radius_mm": 5.0,
+      "radius_mm": 3.0,
       "z_min_mm": -75.0,
       "z_max_mm": -60.0,
       "source": "synthetic CI envelope fixture",

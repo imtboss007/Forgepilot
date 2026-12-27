@@ -8,6 +8,8 @@ on:
       - "native/**"
       - "examples/ci_tool_assembly_envelope.json"
       - "examples/ci_toolpath_gauge_poses.json"
+      - "examples/ci_toolpath_pose_bundle.json"
+      - "examples/ci_tool_assembly_envelope_t2.json"
       - ".github/workflows/native.yml"
   pull_request:
     paths:
@@ -164,7 +166,32 @@ jobs:
           sample="$(find "$RUNNER_TEMP/forgepilot-dependencies" -type f -name cam_feature_test.stp -print -quit)"
           ./build-native/native/forgepilot-holepaths "$sample" examples/ci_example_tool_library.oaptl build-native/holepaths_preview.json
           jq '{status, recognized_hole_segments, ready_hole_inputs, operation_count, move_count, coverage, validation, production_safety_evidence, nc_generated, collision_validation}' build-native/holepaths_preview.json
-          jq -e '.status == "preview_generated" and .recognized_hole_segments == 8 and .operation_count > 0 and .move_count > 0 and .coverage.audited == true and .coverage.complete == true and .coverage.covered_hole_segments == 8 and .coverage.uncovered_count == 0 and .coverage.blocking_issue_count == 0 and .validation.ok == (.validation.error_count == 0) and .validation.clean == (.validation.ok and .validation.warning_count == 0) and .validation.requires_review == (.validation.warning_count > 0 or .validation.error_count > 0) and .validation.warning_count == ([.validation.issues[] | select(.severity == "warning")] | length) and .validation.error_count == ([.validation.issues[] | select(.severity == "error")] | length) and .validation.warning_assessment.raw_warning_count == .validation.warning_count and .validation.warning_assessment.explained_chip_break_entry_count > 0 and .validation.warning_assessment.unclassified_warning_count == 0 and .validation.warning_assessment.all_warnings_explained == true and (.validation.warning_assessment.explained_chip_break_entry_count + .validation.warning_assessment.unclassified_warning_count) == .validation.warning_count and ([.operations[] | select(.strategy == "small_drill" and .drill_cycle.type == "chip_break")] | length) == .validation.warning_assessment.explained_chip_break_entry_count and ([.validation.warning_assessment.issues[] | select(.classification == "explained_chip_break_cycle_entry")] | length) == .validation.warning_count and .nc_generated == false and .collision_validation == "not_performed" and .production_safety_evidence.complete == false' build-native/holepaths_preview.json
+          jq -e '.coordinate_frame == "step_model_world" and .path_point_reference == "cutter_end_reference_point" and .step_to_machine_transform_applied == false and ([.operations[] | select(.coordinate_frame == "step_model_world" and .path_point_reference == "cutter_end_reference_point" and (.tool_axis_inward_step_world | length) == 3)] | length) == .operation_count and .status == "preview_generated" and .recognized_hole_segments == 8 and .operation_count > 0 and .move_count > 0 and .coverage.audited == true and .coverage.complete == true and .coverage.covered_hole_segments == 8 and .coverage.uncovered_count == 0 and .coverage.blocking_issue_count == 0 and .validation.ok == (.validation.error_count == 0) and .validation.clean == (.validation.ok and .validation.warning_count == 0) and .validation.requires_review == (.validation.warning_count > 0 or .validation.error_count > 0) and .validation.warning_count == ([.validation.issues[] | select(.severity == "warning")] | length) and .validation.error_count == ([.validation.issues[] | select(.severity == "error")] | length) and .validation.warning_assessment.raw_warning_count == .validation.warning_count and .validation.warning_assessment.explained_chip_break_entry_count > 0 and .validation.warning_assessment.unclassified_warning_count == 0 and .validation.warning_assessment.all_warnings_explained == true and (.validation.warning_assessment.explained_chip_break_entry_count + .validation.warning_assessment.unclassified_warning_count) == .validation.warning_count and ([.operations[] | select(.strategy == "small_drill" and .drill_cycle.type == "chip_break")] | length) == .validation.warning_assessment.explained_chip_break_entry_count and ([.validation.warning_assessment.issues[] | select(.classification == "explained_chip_break_cycle_entry")] | length) == .validation.warning_count and .nc_generated == false and .collision_validation == "not_performed" and .production_safety_evidence.complete == false' build-native/holepaths_preview.json
+      - name: Convert neutral hole operations to machine-frame gauge-plane poses and run swept checks
+        run: |
+          set -euo pipefail
+          python -m pip install --no-build-isolation --no-deps -e .
+          sample="$(find "$RUNNER_TEMP/forgepilot-dependencies" -type f -name cam_feature_test.stp -print -quit)"
+          test -n "$sample"
+          matched_tool_count=0
+          while IFS='|' read -r envelope tool_number tool_id; do
+            if jq -e --arg tool_id "$tool_id" --argjson tool_number "$tool_number" 'any(.operations[]; .tool_id == $tool_id and .tool_number == $tool_number)' build-native/holepaths_preview.json >/dev/null; then
+              matched_tool_count=$((matched_tool_count + 1))
+              bundle="build-native/holepath_poses_t\${tool_number}.json"
+              python -m forgepilot.cam.pose_adapter \
+                build-native/holepaths_preview.json "$envelope" \
+                examples/ci_identity_machine_transform.csv "$bundle"
+              jq -e --arg tool_id "$tool_id" --argjson tool_number "$tool_number" '.status == "pose_bundle_generated_for_review" and .tool_id == $tool_id and .tool_number == $tool_number and .matched_operation_count > 0 and (.paths | length) == .matched_operation_count and .collision_certificate == false and .nc_generated == false' "$bundle"
+              ./build-native/native/forgepilot-tool-sweep-clearance \
+                "$envelope" "$bundle" 1.0 "$sample" \
+                > "build-native/holepath_sweep_t\${tool_number}.json"
+              jq -e '.report_type == "swept_tool_assembly_clearance_bundle" and (.status == "swept_clearance_passed" or .status == "swept_clearance_blocked") and .path_count > 0 and (.paths | length) == .path_count and .collision_certificate == false and .nc_generated == false' "build-native/holepath_sweep_t\${tool_number}.json"
+            fi
+          done <<'TOOLS'
+          examples/ci_tool_assembly_envelope.json|1|demo-drill-6
+          examples/ci_tool_assembly_envelope_t2.json|2|demo-drill-8
+          TOOLS
+          test "$matched_tool_count" -gt 0
       - name: Generate neutral slot and pocket-toolpath preview from upstream STEP sample
         run: |
           set -euo pipefail
@@ -193,4 +220,6 @@ jobs:
             build-native/tool_assembly_geometry.json
             build-native/tool_clearance_smoke.json
             build-native/tool_sweep_clearance_smoke.json
+            build-native/holepath_poses_t*.json
+            build-native/holepath_sweep_t*.json
           if-no-files-found: ignore

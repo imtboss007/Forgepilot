@@ -6,5 +6,9 @@ dependencies:
   - ninja
   - cxx-compiler
   - git
+  - python=3.12
+  - pip
+  - setuptools>=69
+  - wheel
   - occt=7.9.3=novtk*
   - qt6-main=6.11.1
