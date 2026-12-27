@@ -13,6 +13,8 @@
 #include <QJsonObject>
 #include <QString>
 
+#include <algorithm>
+#include <cmath>
 #include <exception>
 #include <iostream>
 #include <string>
@@ -34,6 +36,41 @@ const char* moveTypeName(oap::toolpath::ToolpathMoveType type) noexcept
 QJsonArray pointJson(const gp_Pnt& point)
 {
     return QJsonArray{point.X(), point.Y(), point.Z()};
+}
+
+const char* strategyName(
+    oap::toolpath::HoleMachiningStrategy strategy) noexcept
+{
+    switch (strategy) {
+        case oap::toolpath::HoleMachiningStrategy::Auto: return "auto";
+        case oap::toolpath::HoleMachiningStrategy::SmallDrill: return "small_drill";
+        case oap::toolpath::HoleMachiningStrategy::MediumHelical: return "medium_helical";
+        case oap::toolpath::HoleMachiningStrategy::LargeLayeredSpiral: return "large_layered_spiral";
+    }
+    return "unknown";
+}
+
+const char* drillCycleTypeName(
+    oap::toolpath::ToolpathDrillCycleType type) noexcept
+{
+    switch (type) {
+        case oap::toolpath::ToolpathDrillCycleType::Drilling: return "drilling";
+        case oap::toolpath::ToolpathDrillCycleType::Dwell: return "dwell";
+        case oap::toolpath::ToolpathDrillCycleType::Peck: return "peck";
+        case oap::toolpath::ToolpathDrillCycleType::ChipBreak: return "chip_break";
+        case oap::toolpath::ToolpathDrillCycleType::Tapping: return "tapping";
+    }
+    return "unknown";
+}
+
+const oap::toolpath::ToolpathDrillCycle* drillCycleOf(
+    const oap::toolpath::HoleMachiningOperation& operation) noexcept
+{
+    for (const auto& primitive : operation.primitives) {
+        if (primitive.type == oap::toolpath::ToolpathPrimitiveType::DrillCycle)
+            return &primitive.drillCycle;
+    }
+    return nullptr;
 }
 
 QJsonObject moveJson(const oap::toolpath::ToolpathMove& move)
@@ -83,7 +120,7 @@ QJsonObject operationJson(
     }
 
     const auto& tool = operation.tool;
-    return {
+    QJsonObject result{
         {QStringLiteral("operation_id"),
          QString::fromStdString(operation.operationId)},
         {QStringLiteral("source_hole_index"), operation.sourceHoleIndex},
@@ -93,6 +130,8 @@ QJsonObject operationJson(
         {QStringLiteral("phase"),
          QString::fromLatin1(
              oap::toolpath::holeMachiningPhaseName(operation.phase))},
+        {QStringLiteral("strategy"),
+         QString::fromLatin1(strategyName(operation.strategy))},
         {QStringLiteral("tool_number"), tool.toolNumber},
         {QStringLiteral("tool_id"), QString::fromStdString(tool.toolId)},
         {QStringLiteral("tool_name"), QString::fromStdString(tool.toolName)},
@@ -102,6 +141,69 @@ QJsonObject operationJson(
         {QStringLiteral("move_count"), static_cast<int>(moves.size())},
         {QStringLiteral("moves"), moves},
     };
+
+    if (const auto* cycle = drillCycleOf(operation)) {
+        result.insert(QStringLiteral("drill_cycle"), QJsonObject{
+            {QStringLiteral("type"),
+             QString::fromLatin1(drillCycleTypeName(cycle->type))},
+            {QStringLiteral("nominal_depth_mm"), cycle->nominalDepth},
+            {QStringLiteral("depth_diameter_ratio"), cycle->depthDiameterRatio},
+            {QStringLiteral("peck_depth_mm"), cycle->peckDepth},
+            {QStringLiteral("chip_break_retract_mm"), cycle->chipBreakRetract},
+            {QStringLiteral("reentry_clearance_mm"), cycle->reentryClearance},
+            {QStringLiteral("retract_mm"), pointJson(cycle->retract)},
+            {QStringLiteral("entry_mm"), pointJson(cycle->entry)},
+            {QStringLiteral("bottom_mm"), pointJson(cycle->bottom)},
+            {QStringLiteral("axis"), QJsonArray{
+                cycle->axis.X(), cycle->axis.Y(), cycle->axis.Z()}},
+        });
+    }
+    return result;
+}
+
+bool hasVerifiedChipBreakEntry(
+    const oap::toolpath::HoleMachiningOperation& operation)
+{
+    if (operation.strategy !=
+        oap::toolpath::HoleMachiningStrategy::SmallDrill) {
+        return false;
+    }
+    const auto* cycle = drillCycleOf(operation);
+    if (!cycle ||
+        cycle->type != oap::toolpath::ToolpathDrillCycleType::ChipBreak) {
+        return false;
+    }
+
+    const oap::toolpath::ToolpathMove* firstCut = nullptr;
+    for (const auto& move : operation.moves) {
+        if (move.type == oap::toolpath::ToolpathMoveType::Cut) {
+            firstCut = &move;
+            break;
+        }
+    }
+    if (!firstCut || !std::isfinite(firstCut->feed) || firstCut->feed <= 0.0)
+        return false;
+
+    gp_Vec axis = cycle->axis;
+    const double axisLength = axis.Magnitude();
+    if (!std::isfinite(axisLength) || axisLength <= 1.0e-7)
+        return false;
+    axis.Normalize();
+
+    const gp_Vec fromOffset(cycle->retract, firstCut->from);
+    const gp_Vec toOffset(cycle->retract, firstCut->to);
+    const double fromDepth = fromOffset.Dot(axis);
+    const double toDepth = toOffset.Dot(axis);
+    const gp_Vec fromRadial = fromOffset - axis.Multiplied(fromDepth);
+    const gp_Vec toRadial = toOffset - axis.Multiplied(toDepth);
+
+    // The pinned upstream G73 generator starts axial feed from the R/retract
+    // plane as a Cut move. Explain only that exact, evidenced movement shape.
+    constexpr double tolerance = 1.0e-6;
+    return std::abs(fromDepth) <= tolerance &&
+           toDepth > tolerance &&
+           fromRadial.Magnitude() <= tolerance &&
+           toRadial.Magnitude() <= tolerance;
 }
 
 QJsonArray diagnosticsJson(
