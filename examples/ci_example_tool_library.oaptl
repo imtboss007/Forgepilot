@@ -49,6 +49,69 @@
         "note": "Synthetic CI fixture only",
         "through_coolant": false,
         "attributes": {}
+      },
+      {
+        "id": "demo-endmill-4",
+        "name": "Synthetic 4 mm flat end mill",
+        "type": "end_mill",
+        "geometry": {
+          "diameter": 4,
+          "cutting_edge_length": 25,
+          "overall_length": 65,
+          "corner_radius": 0,
+          "tip_angle": 0,
+          "tip_compensation": 0,
+          "shank_diameter": 4,
+          "holder_diameter": 22,
+          "holder_length": 35,
+          "spindle_envelope_diameter": 0,
+          "spindle_envelope_length": 0
+        },
+        "note": "Synthetic CI fixture only; never use as production cutting data",
+        "through_coolant": false,
+        "attributes": {}
+      },
+      {
+        "id": "demo-endmill-6",
+        "name": "Synthetic 6 mm flat end mill",
+        "type": "end_mill",
+        "geometry": {
+          "diameter": 6,
+          "cutting_edge_length": 25,
+          "overall_length": 65,
+          "corner_radius": 0,
+          "tip_angle": 0,
+          "tip_compensation": 0,
+          "shank_diameter": 6,
+          "holder_diameter": 22,
+          "holder_length": 35,
+          "spindle_envelope_diameter": 0,
+          "spindle_envelope_length": 0
+        },
+        "note": "Synthetic CI fixture only; never use as production cutting data",
+        "through_coolant": false,
+        "attributes": {}
+      },
+      {
+        "id": "demo-endmill-8",
+        "name": "Synthetic 8 mm flat end mill",
+        "type": "end_mill",
+        "geometry": {
+          "diameter": 8,
+          "cutting_edge_length": 25,
+          "overall_length": 65,
+          "corner_radius": 0,
+          "tip_angle": 0,
+          "tip_compensation": 0,
+          "shank_diameter": 8,
+          "holder_diameter": 22,
+          "holder_length": 35,
+          "spindle_envelope_diameter": 0,
+          "spindle_envelope_length": 0
+        },
+        "note": "Synthetic CI fixture only; never use as production cutting data",
+        "through_coolant": false,
+        "attributes": {}
       }
     ],
     "controllers": [
@@ -77,6 +140,48 @@
           "horizontal_rapid": 0,
           "vertical_rapid": 0,
           "peck_depth": 4,
+          "drill_cycle": "auto"
+        }
+      },
+      {
+        "tool_number": 3,
+        "tool_id": "demo-endmill-4",
+        "coolant": "off",
+        "cutting": {
+          "spindle_speed": 6000,
+          "horizontal_feed": 120,
+          "vertical_feed": 50,
+          "horizontal_rapid": 0,
+          "vertical_rapid": 0,
+          "peck_depth": 0,
+          "drill_cycle": "auto"
+        }
+      },
+      {
+        "tool_number": 4,
+        "tool_id": "demo-endmill-6",
+        "coolant": "off",
+        "cutting": {
+          "spindle_speed": 5000,
+          "horizontal_feed": 150,
+          "vertical_feed": 60,
+          "horizontal_rapid": 0,
+          "vertical_rapid": 0,
+          "peck_depth": 0,
+          "drill_cycle": "auto"
+        }
+      },
+      {
+        "tool_number": 5,
+        "tool_id": "demo-endmill-8",
+        "coolant": "off",
+        "cutting": {
+          "spindle_speed": 4500,
+          "horizontal_feed": 180,
+          "vertical_feed": 70,
+          "horizontal_rapid": 0,
+          "vertical_rapid": 0,
+          "peck_depth": 0,
           "drill_cycle": "auto"
         }
       }
