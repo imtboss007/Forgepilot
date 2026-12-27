@@ -36,6 +36,15 @@ struct TracedFeature {
     std::vector<std::string> terminal_face_ids;
 };
 
+struct TracedPocketSource {
+    std::string kind;
+    std::vector<std::string> source_face_ids;
+    std::string root_face_id;
+    std::string root_wire_id;
+    bool allow_open_section_contours = false;
+    int open_boundary_face_count = 0;
+};
+
 struct TracedProfile {
     std::string unit_id;
     std::string axis_label;
@@ -49,6 +58,7 @@ struct TracedProfile {
 struct StepFeatureRecognition {
     oap::RecognitionResult hole_recognition;
     std::vector<TracedFeature> three_axis_features;
+    std::vector<TracedPocketSource> pocket_sources;
     std::vector<TracedProfile> outer_profiles;
     bool three_axis_ok = false;
     std::string three_axis_error;
