@@ -8,6 +8,7 @@ from pathlib import Path
 from typing import Any
 
 from forgepilot.domain import (
+    AxisAlignedEnvelope,
     AxisLimits,
     CuttingTool,
     Feature,
@@ -15,7 +16,6 @@ from forgepilot.domain import (
     MachineProfile,
     Stock,
     ToolAssembly,
-    AxisAlignedEnvelope,
     WorkCoordinateSystem,
     WorkholdingSetup,
 )
