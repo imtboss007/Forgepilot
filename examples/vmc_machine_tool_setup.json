@@ -1,0 +1,48 @@
+{
+  "material": "Aluminium 6061",
+  "machine": {
+    "name": "Example 3-axis VMC",
+    "controller": "Fanuc-compatible example profile",
+    "x_limits_mm": [0, 1200],
+    "y_limits_mm": [0, 600],
+    "z_limits_mm": [-600, 0],
+    "max_spindle_rpm": 12000,
+    "max_feed_mm_min": 12000,
+    "supported_axes": 3
+  },
+  "features": [],
+  "tool_assemblies": [
+    {
+      "tool": {
+        "tool_number": 1,
+        "name": "8 mm carbide drill",
+        "tool_type": "drill",
+        "diameter_mm": 8,
+        "flute_length_mm": 30,
+        "overall_length_mm": 75,
+        "max_rpm": 10000,
+        "max_feed_mm_min": 2500,
+        "material_compatibility": ["Aluminium 6061"]
+      },
+      "holder_name": "Example ER holder",
+      "gauge_length_mm": 90,
+      "holder_max_rpm": 9000
+    },
+    {
+      "tool": {
+        "tool_number": 2,
+        "name": "10 mm carbide end mill",
+        "tool_type": "end_mill",
+        "diameter_mm": 10,
+        "flute_length_mm": 25,
+        "overall_length_mm": 70,
+        "max_rpm": 12000,
+        "max_feed_mm_min": 5000,
+        "material_compatibility": ["Aluminium 6061"]
+      },
+      "holder_name": "Example ER holder",
+      "gauge_length_mm": 85,
+      "holder_max_rpm": 9000
+    }
+  ]
+}

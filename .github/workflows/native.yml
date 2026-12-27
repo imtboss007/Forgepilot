@@ -1,0 +1,116 @@
+name: Native STEP backend
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "CMakeLists.txt"
+      - "native/**"
+      - ".github/workflows/native.yml"
+  pull_request:
+    paths:
+      - "CMakeLists.txt"
+      - "native/**"
+      - ".github/workflows/native.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: forgepilot-native-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  linux-core:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    defaults:
+      run:
+        shell: micromamba-shell {0}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Qt and OpenCASCADE
+        uses: mamba-org/setup-micromamba@v3
+        with:
+          environment-file: native/ci-environment.yml
+          init-shell: none
+          cache-environment: true
+      - name: Configure pinned OpenAutoPath and ForgePilot bridge
+        run: |
+          cmake -S . -B build-native -G Ninja \
+            -DCMAKE_BUILD_TYPE=Release \
+            "-DCMAKE_PREFIX_PATH=$CONDA_PREFIX" \
+            "-DFETCHCONTENT_BASE_DIR=$RUNNER_TEMP/forgepilot-dependencies" \
+            -DOAP_OCCT_PROVIDER=PACKAGE \
+            -DOAP_BUILD_GUI=OFF \
+            -DOAP_DEPLOY_RUNTIME=OFF \
+            -DBUILD_TESTING=OFF \
+            -DFORGEPILOT_ENABLE_OPENAUTOPATH=ON
+      - name: Build STEP recognition executable
+        run: cmake --build build-native --target forgepilot-step-recognize --parallel 4
+      - name: Build neutral hole-toolpath preview executable
+        run: cmake --build build-native --target forgepilot-holepaths --parallel 4
+      - name: Build neutral slot and pocket preview executable
+        run: cmake --build build-native --target forgepilot-pocketpaths --parallel 4
+      - name: Check CLI usage and exit contract
+        run: |
+          set +e
+          ./build-native/native/forgepilot-step-recognize
+          code=$?
+          set -e
+          test "$code" -eq 64
+          set +e
+          ./build-native/native/forgepilot-holepaths
+          hole_code=$?
+          set -e
+          test "$hole_code" -eq 64
+          set +e
+          ./build-native/native/forgepilot-pocketpaths
+          pocket_code=$?
+          set -e
+          test "$pocket_code" -eq 64
+      - name: Run STEP recognition on upstream multi-feature test part
+        run: |
+          sample="$(find "$RUNNER_TEMP/forgepilot-dependencies" -type f -name cam_feature_test.stp -print -quit)"
+          test -n "$sample"
+          ./build-native/native/forgepilot-step-recognize "$sample" > build-native/cam_feature_recognition.json
+          jq '{status, units, faces, holes, slots, pockets, outer_profiles, three_axis_ok}' build-native/cam_feature_recognition.json
+          jq -e '.status == "ok" and .holes == 8 and .slots == 2 and .outer_profiles == 6 and .three_axis_ok == true' build-native/cam_feature_recognition.json
+      - name: Run STEP recognition on second independent rounded-relief model
+        run: |
+          sample="$(find "$RUNNER_TEMP/forgepilot-dependencies" -type f -name rounded_relief.step -print -quit)"
+          test -n "$sample"
+          ./build-native/native/forgepilot-step-recognize "$sample" > build-native/rounded_relief_recognition.json
+          jq '{status, units, faces, holes, slots, pockets, outer_profiles, three_axis_ok}' build-native/rounded_relief_recognition.json
+          jq -e '.status == "ok" and .units > 0 and .faces > 0 and .three_axis_ok == true' build-native/rounded_relief_recognition.json
+      - name: Generate neutral hole toolpath preview using synthetic CI tool library
+        run: |
+          sample="$(find "$RUNNER_TEMP/forgepilot-dependencies" -type f -name cam_feature_test.stp -print -quit)"
+          ./build-native/native/forgepilot-holepaths "$sample" examples/ci_example_tool_library.oaptl build-native/holepaths_preview.json
+          jq '{status, recognized_hole_segments, ready_hole_inputs, operation_count, move_count, coverage, validation, production_safety_evidence, nc_generated, collision_validation}' build-native/holepaths_preview.json
+          jq -e '.status == "preview_generated" and .recognized_hole_segments == 8 and .operation_count > 0 and .move_count > 0 and .coverage.audited == true and .coverage.complete == true and .coverage.covered_hole_segments == 8 and .coverage.uncovered_count == 0 and .coverage.blocking_issue_count == 0 and .validation.ok == (.validation.error_count == 0) and .validation.clean == (.validation.ok and .validation.warning_count == 0) and .validation.requires_review == (.validation.warning_count > 0 or .validation.error_count > 0) and .validation.warning_count == ([.validation.issues[] | select(.severity == "warning")] | length) and .validation.error_count == ([.validation.issues[] | select(.severity == "error")] | length) and .validation.warning_assessment.raw_warning_count == .validation.warning_count and .validation.warning_assessment.explained_chip_break_entry_count > 0 and .validation.warning_assessment.unclassified_warning_count == 0 and .validation.warning_assessment.all_warnings_explained == true and (.validation.warning_assessment.explained_chip_break_entry_count + .validation.warning_assessment.unclassified_warning_count) == .validation.warning_count and ([.operations[] | select(.strategy == "small_drill" and .drill_cycle.type == "chip_break")] | length) == .validation.warning_assessment.explained_chip_break_entry_count and ([.validation.warning_assessment.issues[] | select(.classification == "explained_chip_break_cycle_entry")] | length) == .validation.warning_count and .nc_generated == false and .collision_validation == "not_performed" and .production_safety_evidence.complete == false' build-native/holepaths_preview.json
+      - name: Generate neutral slot and pocket toolpath preview from upstream STEP sample
+        run: |
+          sample="$(find "$RUNNER_TEMP/forgepilot-dependencies" -type f -name cam_feature_test.stp -print -quit)"
+          set +e
+          ./build-native/native/forgepilot-pocketpaths "$sample" examples/ci_example_tool_library.oaptl build-native/pocketpaths_preview.json
+          pocket_code=$?
+          set -e
+          test "$pocket_code" -eq 0
+          jq '{status, recognized_pocket_source_count, built_region_count, skipped_region_count, operation_count, move_count, candidate_tool_count, generated_stage_count, validation, geometry_safety_validation, automatic_planner}' build-native/pocketpaths_preview.json
+          jq -e '.status == "preview_generated" and .recognized_pocket_source_count > 0 and .built_region_count > 0 and .skipped_region_count == 0 and .operation_count > 0 and .move_count > 0 and .candidate_tool_count > 0 and .generated_stage_count > 0 and .validation.ok == true and .validation.error_count == 0 and .validation.warning_count == 0 and .geometry_safety_validation.performed == true and .geometry_safety_validation.ok == true and .automatic_planner.ok == true and .nc_generated == false and .machine_fixture_collision_validation == "not_performed"' build-native/pocketpaths_preview.json
+      - name: Upload CMake and compiler logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: forgepilot-native-build-logs
+          path: |
+            build-native/CMakeFiles/CMakeOutput.log
+            build-native/CMakeFiles/CMakeError.log
+            build-native/build.ninja
+            build-native/cam_feature_recognition.json
+            build-native/rounded_relief_recognition.json
+            build-native/holepaths_preview.json
+            build-native/pocketpaths_preview.json
+          if-no-files-found: ignore

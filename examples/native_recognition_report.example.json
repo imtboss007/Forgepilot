@@ -1,0 +1,53 @@
+{
+  "status": "ok",
+  "input": "sample-part.step",
+  "units": 1,
+  "faces": 42,
+  "holes": 1,
+  "slots": 1,
+  "pockets": 1,
+  "outer_profiles": 1,
+  "three_axis_ok": true,
+  "hole_geometry": [
+    {
+      "kind": "through_hole",
+      "diameter_mm": 8.0,
+      "depth_mm": 20.0,
+      "entry_mm": [20.0, 30.0, 0.0],
+      "bottom_mm": [20.0, 30.0, 20.0],
+      "bottom_profile": "open",
+      "stage_role": "standard",
+      "source_face_ids": ["F10", "F11"],
+      "stage_wall_face_ids": ["F10"]
+    }
+  ],
+  "three_axis_features": [
+    {
+      "kind": "blind_slot",
+      "axis": "Z",
+      "root_face_id": "F20",
+      "root_wire_id": "W20",
+      "face_ids": ["F20", "F21", "F22"],
+      "terminal_face_ids": ["F23"]
+    },
+    {
+      "kind": "blind_pocket",
+      "axis": "Y",
+      "root_face_id": "F30",
+      "root_wire_id": "W30",
+      "face_ids": ["F30", "F31"],
+      "terminal_face_ids": ["F32"]
+    }
+  ],
+  "outer_profile_features": [
+    {
+      "unit_id": "U1",
+      "axis": "Z",
+      "root_face_id": "F40",
+      "root_wire_id": "W40",
+      "source_face_ids": ["F40", "F41"],
+      "machining_face_ids": ["F41"],
+      "terminal_face_ids": ["F42"]
+    }
+  ]
+}
