@@ -39,8 +39,12 @@
 
 ## Phase 5 — toolpaths and verification
 - [x] Integrate the upstream automatic hole-toolpath service behind a native preview command (NC disabled; collision scene not provided; runtime gate in CI).
-- [ ] Validate native hole toolpath preview across multiple real-world STEP test parts and registered tool libraries.
-- [ ] Measure slot/pocket width and depth from recognized topology and connect those features to pocket/profile generation.
+- [x] Enforce full 8/8 hole-segment coverage in the pinned native CI fixture (8 operations / 665 moves).
+- [x] Build normalized slot/pocket regions and generate automatic milling preview operations from recognized STEP topology (2 regions / 2 operations / 315 moves / 12 tool stages on the pinned fixture).
+- [x] Run geometric pocket-path validation on the pinned fixture; report machine/fixture collision validation separately as not performed.
+- [ ] Resolve the five missing-plunge warnings currently surfaced by the hole preview fixture, or document their expected meaning with upstream evidence.
+- [ ] Validate hole and slot/pocket previews across multiple independent STEP parts and registered tool libraries.
+- [ ] Extend slot/pocket coverage to more complex islands, open boundaries, counterbore-like regions and external profiles.
 - Integrate mature CAM algorithms rather than inventing geometry kernels.
 - Stock-removal simulation and remaining-stock comparison.
 - Cutter, shank, holder, fixture and machine collision analysis.
