@@ -83,6 +83,18 @@ StepFeatureRecognition recognize_features(const StepImportResult& imported)
         output.three_axis_features.push_back(std::move(feature));
     }
 
+    output.pocket_sources.reserve(traced.pocketSources.size());
+    for (const auto& source : traced.pocketSources) {
+        TracedPocketSource pocket;
+        pocket.kind = source.kind == oap::FeatureKind::Slot ? "slot" : "pocket";
+        pocket.source_face_ids = source.sourceFaceIds;
+        pocket.root_face_id = source.rootFaceId;
+        pocket.root_wire_id = source.rootWireId;
+        pocket.allow_open_section_contours = source.allowOpenSectionContours;
+        pocket.open_boundary_face_count = source.openBoundaryFaceCount;
+        output.pocket_sources.push_back(std::move(pocket));
+    }
+
     output.outer_profiles.reserve(traced.profileSources.size());
     for (const auto& source : traced.profileSources) {
         TracedProfile profile;
