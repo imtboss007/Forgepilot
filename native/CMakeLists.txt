@@ -71,7 +71,7 @@ target_compile_features(forgepilot-tool-assembly PRIVATE cxx_std_20)
 target_link_libraries(forgepilot-tool-assembly
     PRIVATE
         ForgePilot::OpenAutoPathBridge
-        Qt6::Core
+        OAP::ToolLibrary
 )
 
 add_executable(forgepilot-tool-assembly-tests
