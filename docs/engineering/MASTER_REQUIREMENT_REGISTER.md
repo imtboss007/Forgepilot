@@ -676,9 +676,9 @@ Do not mark Stage C complete until the corrected native and Python workflows pas
 | Machine-frame tool gauge-plane pose contract | IMPLEMENTED | Explicit fixed-orientation rotation and machine-coordinate gauge-plane waypoints; invalid coordinate frames and non-orthonormal rotations are rejected. |
 | Cutter exclusion | IMPLEMENTED | Swept checks cover only non-cutting tool assembly components. |
 | Unit tests | ADDED, CI PENDING | Intermediate-only collision, axial motion, clear remote fixture, single-pose check, coordinate-frame rejection and orientation validation. |
-| Swept STEP scene CLI | ADDED, CI PENDING | `forgepilot-tool-sweep-clearance`; reads tool envelope, pose JSON and STEP obstacles, emits per-segment JSON report. |
+| Swept STEP scene CLI | TESTED AND PASSED | Native CI run 52136159273 compiled the CLI and passed the swept STEP smoke test. |
 | Conservative status semantics | IMPLEMENTED | Larger-than-actual swept envelopes may produce false positives; reports say lower-bound distance and do not claim exact CAD or safety certification. |
-| Automatic conversion from hole/pocket preview | NOT IMPLEMENTED | Existing previews expose move endpoints but do not yet carry verified machine-frame gauge-plane transforms. Do not infer the missing datum/rotation. |
+| Hole-preview-to-gauge-plane pose conversion | TESTED AND PASSED | Native CI run 52136159273 generated and swept pose bundles for tool identities matched to measured envelope fixtures. STEP-to-machine transform remains operator-supplied. Slot/pocket conversion remains unsupported. |
 | Variable orientation, rotary axes and kinematics | NOT IMPLEMENTED | Requires explicit per-pose attitude and machine-axis model. |
 | Stock removal / gouge / remaining stock | NOT STARTED | Separate subsequent stage. |
 
@@ -701,3 +701,18 @@ Stage D is an engineering building block, not a complete collision workflow unti
 | Rotary/tilting axes and machine kinematics | NOT IMPLEMENTED | Fixed-orientation engine only. |
 
 The path-point contract follows the pinned OpenAutoPath hole implementation: the hole frame origin is the resolved entry point, the axis points entry-to-bottom, and strategy move points are built from this frame. The exporter retains the STEP-world datum and applies only the separately supplied machine transform. Do not infer or silently substitute WCS transforms.
+
+
+### R. Fixed-spindle 3-axis kinematics preflight — 2026-12-27
+
+| Item | Status | Evidence / boundary |
+|---|---|---|
+| Explicit tool gauge-plane reachable envelope | IMPLEMENTED | Operator supplies a machine-frame AABB for the gauge-plane reference point; it is not inferred from slide travel. |
+| Fixed spindle direction and orientation tolerance | IMPLEMENTED | Machine +Z/outward direction is declared as a unit vector and compared to the local tool +Z axis of each path. |
+| Gauge-plane travel validation | IMPLEMENTED | Every waypoint is checked against the reachable AABB; the convex box contains straight segments whose endpoints are inside. |
+| 3-axis-only model selection | IMPLEMENTED | 4/5-axis profiles report unsupported instead of being interpreted as a 3-axis pass. |
+| Unit tests and CLI | ADDED, CI PENDING | Python CI and native integration workflow must pass before this slice is considered validated. |
+| Acceleration, velocity, jerk and servo dynamics | NOT IMPLEMENTED | Requires measured machine dynamic limits and a distinct motion model. |
+| Machine-head/table/spindle-body collision | NOT IMPLEMENTED | Requires exact machine CAD and component motion. |
+| Rotary/tilting axes | NOT IMPLEMENTED | Separate future kinematic chain models required. |
+

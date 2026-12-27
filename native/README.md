@@ -151,6 +151,40 @@ The adapter checks tool number, tool ID, cutter diameter, axis metadata and move
 This bridge currently supports fixed-axis hole operations only. Slot/pocket pose mapping, variable tool orientation, rotary axes and machine kinematics remain separate work. Verify the STEP-to-machine transform direction, work datum, tool envelope, cutter-end reference and setup alignment before relying on a clearance result. Conservative sweeps can report false positives and are not collision certificates or NC authorization.
 
 
+## Fixed-spindle 3-axis machine kinematics preflight
+
+The machine pose preflight checks every converted tool gauge-plane waypoint against a **declared reachable AABB for the gauge-plane reference point**, and checks the tool's local +Z outward axis against the machine's fixed spindle direction. It requires a machine-frame, tool-gauge-plane pose bundle.
+
+Example machine profile:
+
+~~~json
+{
+  "schema_version": 1,
+  "units": "mm",
+  "kinematic_model": "fixed_spindle_cartesian_3axis",
+  "machine_name": "VMC-1200",
+  "controller": "controller profile",
+  "supported_axes": 3,
+  "tool_gauge_plane_reach_machine_mm": {
+    "minimum": [0, 0, -500],
+    "maximum": [1200, 600, 100]
+  },
+  "spindle_axis_outward_machine": [0, 0, 1],
+  "orientation_tolerance_deg": 0.25
+}
+~~~
+
+Run it after pose conversion:
+
+~~~sh
+forgepilot-machine-kinematics machine-kinematics.json tool-poses.json machine-kinematics-report.json
+~~~
+
+A blocked path means a gauge-plane point is outside the declared reachable envelope, the tool axis does not align with the fixed spindle axis, or the path contract is unsupported. 4/5-axis profiles are explicitly reported as unsupported by this validator. The reachable box must be provided for the gauge-plane point and must not be inferred by reusing a slide-travel figure without checking the machine's reference-point convention.
+
+This is a kinematic reachability gate only. It does not simulate acceleration, velocity, jerk, servo following error, backlash, moving-table/head link geometry, machine-body collisions, fixtures or clamp motion. It is not a kinematics certificate or permission to run NC.
+
+
 ## Build
 
 The native backend is optional. Python installation and Python CI do not fetch or compile OCCT/Qt dependencies.

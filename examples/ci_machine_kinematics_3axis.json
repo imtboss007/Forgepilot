@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "units": "mm",
+  "kinematic_model": "fixed_spindle_cartesian_3axis",
+  "machine_name": "CI fixed-spindle 3-axis VMC",
+  "controller": "synthetic CI controller profile",
+  "supported_axes": 3,
+  "tool_gauge_plane_reach_machine_mm": {
+    "minimum": [-1000.0, -1000.0, -1000.0],
+    "maximum": [1000.0, 1000.0, 1000.0]
+  },
+  "spindle_axis_outward_machine": [0.0, 0.0, 1.0],
+  "orientation_tolerance_deg": 0.25
+}

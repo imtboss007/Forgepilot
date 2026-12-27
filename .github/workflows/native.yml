@@ -10,6 +10,7 @@ on:
       - "examples/ci_toolpath_gauge_poses.json"
       - "examples/ci_toolpath_pose_bundle.json"
       - "examples/ci_tool_assembly_envelope_t2.json"
+      - "examples/ci_machine_kinematics_3axis.json"
       - ".github/workflows/native.yml"
   pull_request:
     paths:
@@ -178,14 +179,17 @@ jobs:
             if jq -e --arg tool_id "$tool_id" --argjson tool_number "$tool_number" 'any(.operations[]; .tool_id == $tool_id and .tool_number == $tool_number)' build-native/holepaths_preview.json >/dev/null; then
               matched_tool_count=$((matched_tool_count + 1))
               bundle="build-native/holepath_poses_t$tool_number.json"
-              python -m forgepilot.cam.pose_adapter \
+              forgepilot-holepath-poses \
                 build-native/holepaths_preview.json "$envelope" \
                 examples/ci_identity_machine_transform.csv "$bundle"
               jq -e --arg tool_id "$tool_id" --argjson tool_number "$tool_number" '.status == "pose_bundle_generated_for_review" and .tool_id == $tool_id and .tool_number == $tool_number and .matched_operation_count > 0 and (.paths | length) == .matched_operation_count and .collision_certificate == false and .nc_generated == false' "$bundle"
+              jq '{tool_number, tool_id, matched_operation_count, excluded_operation_count, path_ids: [.paths[].path_id]}' "$bundle"
               ./build-native/native/forgepilot-tool-sweep-clearance \
                 "$envelope" "$bundle" 1.0 "$sample" \
                 > "build-native/holepath_sweep_t$tool_number.json"
               jq -e '.report_type == "swept_tool_assembly_clearance_bundle" and (.status == "swept_clearance_passed" or .status == "swept_clearance_blocked") and .path_count > 0 and (.paths | length) == .path_count and .collision_certificate == false and .nc_generated == false' "build-native/holepath_sweep_t$tool_number.json"
+              forgepilot-machine-kinematics examples/ci_machine_kinematics_3axis.json "$bundle" "build-native/machine_kinematics_t$tool_number.json"
+              jq -e '(.status == "machine_kinematics_passed" or .status == "machine_kinematics_blocked") and .kinematic_model == "fixed_spindle_cartesian_3axis" and .path_count > 0 and (.path_results | length) == .path_count and .kinematics_certificate == false and .collision_certificate == false and .nc_generated == false' "build-native/machine_kinematics_t$tool_number.json"
             fi
           done <<'TOOLS'
           examples/ci_tool_assembly_envelope.json|1|demo-drill-6
@@ -222,4 +226,5 @@ jobs:
             build-native/tool_sweep_clearance_smoke.json
             build-native/holepath_poses_t*.json
             build-native/holepath_sweep_t*.json
+            build-native/machine_kinematics_t*.json
           if-no-files-found: ignore
