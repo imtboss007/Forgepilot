@@ -93,11 +93,15 @@ Both produce reviewable path proposals, not controller NC code.
 The pinned native CI fixture currently verifies 8/8 hole-segment coverage
 (8 operations, 665 moves) and, separately, 2 slot/pocket regions (2 operations,
 315 moves and 12 generated tool stages). The hole report distinguishes an
-error-free validation from a warning-free validation; the fixture currently
-surfaces five non-blocking missing-plunge warnings for engineer review. The
-pocket fixture reports successful geometric safety validation, but neither
-preview has a complete machine, vise, clamp, holder, spindle or machine-envelope
-collision certificate.
+error-free validation from a warning-free validation. The fixture currently
+surfaces five generic `missing_plunge` warnings on G73 chip-break drill
+operations. The report preserves those raw warnings and separately annotates
+them only after verifying the operation's chip-break cycle and first axial feed
+from its retract plane; any unmatched warning remains unclassified. These
+annotations explain the upstream movement classification, not machine safety,
+and the original validation review flag remains set. The pocket fixture reports
+successful geometric safety validation, but neither preview has a complete
+machine, vise, clamp, holder, spindle or machine-envelope collision certificate.
 
 ## Current implementation status
 
