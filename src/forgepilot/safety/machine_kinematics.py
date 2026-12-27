@@ -13,9 +13,6 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-from forgepilot.domain import AxisAlignedEnvelope
-
-
 Vector3 = tuple[float, float, float]
 
 
@@ -43,7 +40,7 @@ class MachineKinematicsProfile:
     name: str
     controller: str
     supported_axes: int
-    tool_gauge_plane_reach_machine: AxisAlignedEnvelope
+    tool_gauge_plane_reach_machine: Any
     spindle_axis_outward_machine: Vector3 = (0.0, 0.0, 1.0)
     orientation_tolerance_deg: float = 0.25
 
@@ -238,7 +235,11 @@ def validate_machine_kinematics(
                 waypoint_checks.append({
                     "waypoint_index": waypoint_index,
                     "position_machine_mm": list(point),
-                    "status": "outside_gauge_plane_reach" if violations else "within_gauge_plane_reach",
+                    "status": (
+                        "outside_gauge_plane_reach"
+                        if violations
+                        else "within_gauge_plane_reach"
+                    ),
                     "axis_violations": violations,
                 })
                 if violations:
@@ -308,8 +309,14 @@ def validate_machine_kinematics(
         "nc_generated": False,
         "limitations": [
             "Only fixed-spindle Cartesian 3-axis machines are evaluated.",
-            "The reachable box must be supplied for the tool gauge-plane reference point; it is not inferred from slide travel labels.",
-            "No acceleration, velocity, jerk, following error, backlash, servo or controller dynamics are modeled.",
+            (
+                "The reachable box must be supplied for the tool gauge-plane reference point; "
+                "it is not inferred from slide travel labels."
+            ),
+            (
+                "No acceleration, velocity, jerk, following error, backlash, servo or controller "
+                "dynamics are modeled."
+            ),
             "No machine-body, spindle-head, table, fixture or clamp collision is modeled.",
             "Rotary/tilting axes and changing tool orientation are unsupported.",
             "A passed reachability report is not a kinematics certificate or permission to run NC.",
@@ -328,6 +335,8 @@ def _read_json(path: Path, label: str) -> dict[str, Any]:
 
 
 def _profile_from_payload(payload: dict[str, Any]) -> MachineKinematicsProfile:
+    from forgepilot.domain import AxisAlignedEnvelope
+
     if payload.get("schema_version") != 1 or payload.get("units") != "mm":
         raise ValueError("Machine kinematics profile must use schema_version 1 and millimetres")
     if payload.get("kinematic_model") != "fixed_spindle_cartesian_3axis":
