@@ -359,6 +359,50 @@ int main(int argc, char** argv)
             });
         }
 
+        QJsonArray warningAssessmentIssues;
+        int explainedChipBreakEntryWarnings = 0;
+        int unclassifiedWarnings = 0;
+        for (const auto& issue : batch.validation.issues) {
+            if (issue.severity !=
+                oap::toolpath::ToolpathIssueSeverity::Warning) {
+                continue;
+            }
+            const auto operation = std::find_if(
+                machining.operations.begin(), machining.operations.end(),
+                [&issue](const auto& candidate) {
+                    return candidate.operationId == issue.operationId;
+                });
+            const bool explained =
+                issue.code == "missing_plunge" &&
+                operation != machining.operations.end() &&
+                hasVerifiedChipBreakEntry(*operation);
+            const char* classification = explained
+                ? "explained_chip_break_cycle_entry"
+                : "unclassified_warning";
+            if (explained)
+                ++explainedChipBreakEntryWarnings;
+            else
+                ++unclassifiedWarnings;
+            warningAssessmentIssues.append(QJsonObject{
+                {QStringLiteral("code"), QString::fromStdString(issue.code)},
+                {QStringLiteral("operation_id"),
+                 QString::fromStdString(issue.operationId)},
+                {QStringLiteral("classification"),
+                 QString::fromLatin1(classification)},
+                {QStringLiteral("explanation"),
+                 explained
+                    ? QStringLiteral(
+                          "The pinned upstream G73 chip-break generator represents "
+                          "the first axial feed from the retract plane as a Cut move. "
+                          "The hole-specific validator separately validates drill-cycle "
+                          "structure; the original generic missing_plunge warning is "
+                          "preserved.")
+                    : QStringLiteral(
+                          "No narrowly scoped explanation matched this warning; "
+                          "qualified engineer review is required.")},
+            });
+        }
+
         const bool hasOperations = !machining.operations.empty();
         const bool coverageComplete = batch.coverage.complete();
         report.insert(
@@ -438,6 +482,17 @@ int main(int argc, char** argv)
             {QStringLiteral("warning_count"), batch.validation.warningCount},
             {QStringLiteral("error_count"), batch.validation.errorCount},
             {QStringLiteral("issues"), validationIssues},
+            {QStringLiteral("warning_assessment"), QJsonObject{
+                {QStringLiteral("raw_warning_count"),
+                 batch.validation.warningCount},
+                {QStringLiteral("explained_chip_break_entry_count"),
+                 explainedChipBreakEntryWarnings},
+                {QStringLiteral("unclassified_warning_count"),
+                 unclassifiedWarnings},
+                {QStringLiteral("all_warnings_explained"),
+                 unclassifiedWarnings == 0},
+                {QStringLiteral("issues"), warningAssessmentIssues},
+            }},
         });
         report.insert(QStringLiteral("production_safety_evidence"), QJsonObject{
             {QStringLiteral("complete"), batch.productionSafety.complete()},
