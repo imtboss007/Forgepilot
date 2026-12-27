@@ -21,8 +21,9 @@ The Python planning adapter can use recognized hole diameter/depth to rank
 matching drill candidates against the supplied tool/holder list. Slot/pocket
 traces and outer profiles do not yet include the width/depth measurements
 required by ForgePilot's selector and therefore remain manual-review items.
-The bridge does **not** create toolpaths, simulate stock removal, generate
-controller-specific NC code or certify machine/fixture/holder collision safety.
+The recognition bridge alone does **not** create toolpaths or generate
+controller-specific NC code. The separate hole and slot/pocket preview commands
+below consume the recognized geometry using OpenAutoPath's machining planners.
 Recognized geometry and face identities are evidence for review, not
 manufacturing approval.
 
@@ -46,8 +47,29 @@ envelope. It intentionally sets `nc_generated=false` and must not be sent to
 a machine.
 
 Tool-library cutting speeds/feeds are copied from the library; they are not
-calculated or endorsed by ForgePilot. The example library under `examples/`
-is synthetic CI data only and must not be used as production cutting data.
+calculated or endorsed by ForgePilot. The preview does not have a machine/fixture
+collision scene and is not controller-specific NC. The example library under
+`examples/` is synthetic CI data only and must not be used as production cutting data.
+
+## Neutral slot and pocket-toolpath preview
+
+The native slot/pocket command takes the three-axis inner-wire trace results,
+builds normalized pocket regions from the STEP topology (including measured
+region depth, floor area, boundary loops and islands), then uses the upstream
+automatic milling-tool planner and clearing pipeline against the registered
+end mills:
+
+```bash
+forgepilot-pocketpaths path/to/part.step path/to/tool-library.oaptl pocketpaths.json
+```
+
+The report includes each source face group, selected tool stages, generated
+moves, region-build failures, structural validation and the upstream geometric
+safety-validation result. The geometric validation checks the generated
+toolpath against the recognized region and protected part geometry. It is not
+a complete shop-floor collision certificate: the command does not model the
+vise, clamps, holder/shank/spindle assembly, machine envelope or controller.
+It sets `nc_generated=false`; the report is only a reviewable path proposal.
 
 ## Build
 
@@ -62,7 +84,7 @@ Configure and build the command:
 
 ```bash
 cmake -S . -B build -DFORGEPILOT_ENABLE_OPENAUTOPATH=ON
-cmake --build build --target forgepilot-step-recognize
+cmake --build build --target forgepilot-step-recognize forgepilot-holepaths forgepilot-pocketpaths
 ```
 
 Run:
