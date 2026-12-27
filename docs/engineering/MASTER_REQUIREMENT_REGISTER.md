@@ -558,3 +558,95 @@ Do not skip a stage based on the existence of a data model or a successful unrel
 6. Do not label a section completed because its report was written.
 7. Reassess applicability when the project gains a desktop/mobile interface, external API, AI feature or commercial-launch scope.
 8. Keep the native CAM engineering sequence and safety gates authoritative over decorative/marketing enhancements.
+
+
+## J. Additional deliverable-name traceability — section 58
+
+V11 lists suggested report names, not mandatory empty-file generation. ForgePilot will reuse equivalent evidence and create a standalone file only when it contains meaningful maintained information.
+
+| Suggested document | Status | Current equivalent / decision |
+|---|---|---|
+| MASTER_SOURCE_REGISTER.md | PARTIALLY IMPLEMENTED | \`integrations/UPSTREAMS.md\`; extend it rather than duplicate it. |
+| REPOSITORY_VERIFICATION_REPORT.md | MISSING | Useful after full repository/PR/issues audit; not yet created. |
+| LICENSE_AND_COMMERCIAL_USE_MATRIX.md | PARTIALLY IMPLEMENTED | Licence notes in \`integrations/UPSTREAMS.md\`; full matrix awaits dependency audit. |
+| TECHNOLOGY_COMPATIBILITY_MATRIX.md | NOT INVESTIGATED | Create only when new candidates are investigated and compared. |
+| EXISTING_TECHNIQUE_INVENTORY.md | PARTIALLY IMPLEMENTED | \`native/README.md\`, roadmap and this capability baseline. |
+| TARGET_APPLICATION_CAPABILITY_AUDIT.md | PARTIALLY IMPLEMENTED | This register's capability baseline; expand after UI/application workflows exist. |
+| DESIGN_SYSTEM_ARCHITECTURE.md | NOT APPLICABLE | No UI shell exists. |
+| MOTION_ENGINE_SPECIFICATION.md | NOT APPLICABLE | No motion engine required for current native core. |
+| VFX_ENGINE_SPECIFICATION.md | NOT APPLICABLE | No VFX engine required. |
+| THREE_D_AND_SHADER_CAPABILITY_REPORT.md | NOT APPLICABLE currently | Future engineering viewer should use accurate CAD geometry; defer shaders/effects. |
+| AI_INTERFACE_CAPABILITY_REPORT.md | NOT APPLICABLE | No AI interface selected. |
+| RESPONSIVE_DEVICE_MATRIX.md | NOT APPLICABLE currently | Create when desktop/mobile app implementation begins. |
+| VIRTUALIZATION_COMPATIBILITY_MATRIX.md | NOT INVESTIGATED | No virtualised device test project yet. |
+| PERFORMANCE_AUDIT.md | MISSING | Add measured native geometry/assembly and later sweep benchmarks before scalability claims. |
+| ACCESSIBILITY_AUDIT.md | NOT APPLICABLE currently | Required for future UI; no interface to audit now. |
+| AUTOMATED_TEST_RESULTS.md | PARTIALLY IMPLEMENTED | GitHub Actions runs and their exact evidence are tracked here; standalone report not required yet. |
+| VISUAL_REGRESSION_REPORT.md | NOT APPLICABLE | No rendered user interface exists. |
+| IMPLEMENTATION_CHANGELOG.md | PARTIALLY IMPLEMENTED | Git commit history and register evidence table are authoritative; avoid maintaining a duplicate manual history. |
+| DESIGN_LAWS_VALIDATION_REPORT.md | NOT APPLICABLE | No GUI. |
+| ANTI_AI_SLOP_DESIGN_AUDIT.md | NOT APPLICABLE | No GUI. |
+| COMPONENT_CAPABILITY_REGISTRY.md | MISSING | Reconsider when native components and visual UI components grow enough to need a distinct catalogue. |
+| FINAL_REGRESSION_REPORT.md | MISSING | Required before a release candidate, not at the current experimental stage. |
+| RELEASE_READINESS_REPORT.md | MISSING | Required before a release candidate; current product is not release-ready. |
+| GITHUB_ACTIONS_VALIDATION_REPORT.md | PARTIALLY IMPLEMENTED | Exact run IDs, SHAs, outcomes and failed-step analysis are recorded here. |
+| MASTER_REQUIREMENT_REGISTER.md | IMPLEMENTED | This file. |
+
+## K. Conditional launch-directory inventory — section 60
+
+**Status:** NOT APPLICABLE to the current engineering sprint because no SaaS launch, marketplace listing or marketing campaign was requested. Every directory below remains unverified for current URL, eligibility, pricing, submission rules and backlink policy. This list must not be interpreted as research completed or a recommendation to submit.
+
+Chrome Store; Crunchbase; AppSource; Trustpilot; Shopify Apps; Indie Niche; GitHub; SourceForge; Product Hunt; Hacker News; Capterra; G2; Dev.to; Wellfound; SoftwareAdvice; GetApp; DZone; HackerNoon; TrustRadius; F6S; Starter Story; YourStory; Hashnode; Indie Hackers; AlternativeTo; Alternative.me; StackShare; PrivacyTools; SaaSHub; BetaList; Failory; Toolify AI; TAAFT; Startup Fame; PeerSpot; Latka; StartupBase; TinyLaunch; Fazier; TrustMRR; Startup Stash; Indie Page; Future Tools; Uneed; FounderReports; WIP; FounderPass; Tiny Startups; LaunchingNext; MicroFounder; OSS Gallery; BoringCashCow.
+
+When commercial launch becomes an explicit workstream, investigate each separately and classify as free, paid, editorial, community, marketplace, review or directory. Do not buy listings, manufacture reviews or create spam backlinks.
+
+## L. Full workstream names — section 57
+
+| Workstream | ForgePilot status |
+|---|---|
+| Product and dashboard design | NOT APPLICABLE until a user-facing app shell is scoped. |
+| Application-wide UI/UX and design system | NOT APPLICABLE until an app shell exists. |
+| Repository and capability intelligence | EXISTING AND WORKING as this register and targeted repository audits evolve. |
+| Motion, VFX, 3D and creative engineering | NOT APPLICABLE as decoration; accurate engineering 3D visualisation is a later product requirement. |
+| Responsive, accessibility and performance | PARTIALLY IMPLEMENTED for native build/runtime; UI portions are deferred. |
+| Interactive creative experience lab | NOT SUITABLE as a standalone product feature without a genuine CNC workflow use case. |
+| Data visualisation and AI-native interfaces | PARTIALLY IMPLEMENTED for machine-readable JSON reports; UI charts/AI interface are not selected. |
+
+## M. Explicit execution-phase mapping — section 64
+
+| V11 phase | ForgePilot execution |
+|---:|---|
+| 1. Repository identification and safe baseline | Done for current change batches; refresh main SHA before every write. |
+| 2. Full requirement indexing | Started in this register; NOT INVESTIGATED candidate sources remain explicit. |
+| 3. Architecture and functionality audit | Partial; targeted native/Python audit completed, complete repository audit remains. |
+| 4. Source and technology verification | Partial; OpenAutoPath pin and current native dependencies known; V11 candidates mostly not investigated. |
+| 5. Capability discovery and deduplication | Partial; current CAM/geometry capabilities mapped; complete app/product audit remains. |
+| 6. Defect and gap discovery | Ongoing; CI failures found and corrected by evidence. |
+| 7. Design and technical decisions | Done for the current envelope-geometry slice; Stage C decision follows Stage B verification. |
+| 8. Implementation architecture | Done for versioned Python-to-native envelope bridge. |
+| 9. UI/UX and design system | Deferred; there is no GUI yet. |
+| 10. Core feature and workflow implementation | Ongoing; native geometry and collision roadmap. |
+| 11. Motion/interaction/visual engineering | Deferred; not a native-core dependency. |
+| 12. Data and AI interfaces | JSON reporting exists; AI interface not selected. |
+| 13. Responsive implementation | Deferred until GUI exists. |
+| 14. Performance/security/accessibility | Partial; geometry validation and build controls exist; benchmark/security audit outstanding. |
+| 15. Automated tests | Python and native tests exist; verify each run. |
+| 16. Actual browser/visual inspection | Not applicable until front-end exists. |
+| 17. GitHub Actions | Ongoing; inspect exact runs and logs. |
+| 18. Independent completeness/regression review | Ongoing per engineering stage. |
+| 19. Regression correction | Applied to the observed CMake and workflow assertion defects. |
+| 20. Evidence-based delivery | Ongoing; no production readiness claim. |
+
+## N. Delivery report field checklist — sections 66–72
+
+A future release report must include the fields below; this is a checklist, not a statement that every field is currently populated.
+
+- **Project:** repository URL, branch, starting commit, final commit, PR if any, implementation status.
+- **Requirement coverage:** sections assessed, requirements identified, applicable, existing/working, defective, incomplete, missing, implemented, tested, passed, failed, blocked and not applicable.
+- **Source intelligence:** sources supplied, investigated, verified, open-source, commercial, references, selected, rejected, licence and dependency changes.
+- **Capability counts:** real deduplicated counts of existing, defective, incomplete, available-unintegrated, selected, implemented, tested, passed and failed capabilities.
+- **Implementation:** major improvements, pages (when present), components, architecture, backend, API, visuals, motion/VFX, AI, responsive work and file changes.
+- **Testing:** commands, tests executed/passed/failed, builds, browser, visual regression, accessibility, performance, security and GitHub Actions.
+- **Delivery:** commit(s), PR(s), artifacts, checksums, remaining defects, real blockers and outstanding requirements.
+
+Do not publish capability counts until the repository inventory has actually been completed and deduplicated.
