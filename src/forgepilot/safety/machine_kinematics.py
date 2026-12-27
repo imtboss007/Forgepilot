@@ -11,7 +11,11 @@ import json
 import math
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any
+from typing import TYPE_CHECKING, Any
+
+if TYPE_CHECKING:
+    from forgepilot.domain import AxisAlignedEnvelope
+
 
 Vector3 = tuple[float, float, float]
 
@@ -40,7 +44,7 @@ class MachineKinematicsProfile:
     name: str
     controller: str
     supported_axes: int
-    tool_gauge_plane_reach_machine: Any
+    tool_gauge_plane_reach_machine: AxisAlignedEnvelope
     spindle_axis_outward_machine: Vector3 = (0.0, 0.0, 1.0)
     orientation_tolerance_deg: float = 0.25
 
