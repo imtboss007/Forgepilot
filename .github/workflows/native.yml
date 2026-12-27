@@ -77,6 +77,13 @@ jobs:
           ./build-native/native/forgepilot-step-recognize "$sample" > build-native/cam_feature_recognition.json
           jq '{status, units, faces, holes, slots, pockets, outer_profiles, three_axis_ok}' build-native/cam_feature_recognition.json
           jq -e '.status == "ok" and .holes == 8 and .slots == 2 and .outer_profiles == 6 and .three_axis_ok == true' build-native/cam_feature_recognition.json
+      - name: Run STEP recognition on second independent rounded-relief model
+        run: |
+          sample="$(find "$RUNNER_TEMP/forgepilot-dependencies" -type f -name rounded_relief.step -print -quit)"
+          test -n "$sample"
+          ./build-native/native/forgepilot-step-recognize "$sample" > build-native/rounded_relief_recognition.json
+          jq '{status, units, faces, holes, slots, pockets, outer_profiles, three_axis_ok}' build-native/rounded_relief_recognition.json
+          jq -e '.status == "ok" and .units > 0 and .faces > 0 and .three_axis_ok == true' build-native/rounded_relief_recognition.json
       - name: Generate neutral hole toolpath preview using synthetic CI tool library
         run: |
           sample="$(find "$RUNNER_TEMP/forgepilot-dependencies" -type f -name cam_feature_test.stp -print -quit)"
@@ -103,6 +110,7 @@ jobs:
             build-native/CMakeFiles/CMakeError.log
             build-native/build.ninja
             build-native/cam_feature_recognition.json
+            build-native/rounded_relief_recognition.json
             build-native/holepaths_preview.json
             build-native/pocketpaths_preview.json
           if-no-files-found: ignore
