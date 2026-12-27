@@ -10,14 +10,13 @@ from __future__ import annotations
 import argparse
 import json
 import math
-import sys
 from pathlib import Path
 from typing import Any
 
 
 def _finite_number(value: Any, label: str) -> float:
     if isinstance(value, bool):
-        raise ValueError(f"{label} must be a finite number")
+        raise TypeError(f"{label} must be a finite number")
     try:
         result = float(value)
     except (TypeError, ValueError) as error:
@@ -130,7 +129,7 @@ def _read_json(path: Path, label: str) -> dict[str, Any]:
     except (OSError, json.JSONDecodeError) as error:
         raise ValueError(f"Cannot read {label} JSON {path}: {error}") from error
     if not isinstance(value, dict):
-        raise ValueError(f"{label} JSON root must be an object")
+        raise TypeError(f"{label} JSON root must be an object")
     return value
 
 
@@ -166,7 +165,7 @@ def build_pose_bundle(
 
     segments = envelope.get("segments")
     if not isinstance(segments, list):
-        raise ValueError("Tool envelope segments must be an array")
+        raise TypeError("Tool envelope segments must be an array")
     cutter_tip_positions = [
         _finite_number(item.get("z_min_mm"), "cutter z_min_mm")
         for item in segments
@@ -185,13 +184,13 @@ def build_pose_bundle(
 
     operations = preview.get("operations")
     if not isinstance(operations, list):
-        raise ValueError("Hole preview operations must be an array")
+        raise TypeError("Hole preview operations must be an array")
 
     paths: list[dict[str, Any]] = []
     excluded: list[dict[str, Any]] = []
     for index, operation in enumerate(operations):
         if not isinstance(operation, dict):
-            raise ValueError(f"Operation {index} must be a JSON object")
+            raise TypeError(f"Operation {index} must be a JSON object")
         operation_tool_number = operation.get("tool_number")
         operation_tool_id = operation.get("tool_id")
         if operation_tool_number != tool_number or operation_tool_id != tool_id:
@@ -244,7 +243,7 @@ def build_pose_bundle(
         step_reference_points: list[tuple[float, float, float]] = []
         for move_index, move in enumerate(moves):
             if not isinstance(move, dict):
-                raise ValueError(f"{operation_id} move {move_index} is not an object")
+                raise TypeError(f"{operation_id} move {move_index} is not an object")
             start = _vector3(move.get("from_mm"), f"{operation_id} move {move_index} from_mm")
             end = _vector3(move.get("to_mm"), f"{operation_id} move {move_index} to_mm")
             if not step_reference_points:
