@@ -1,6 +1,7 @@
 add_library(forgepilot_openautopath_bridge STATIC
     src/step_recognition.cpp
     src/solid_collision.cpp
+    src/tool_assembly_geometry.cpp
 )
 add_library(ForgePilot::OpenAutoPathBridge ALIAS forgepilot_openautopath_bridge)
 
@@ -47,7 +48,6 @@ target_link_libraries(forgepilot-pocketpaths
         OAP::ToolLibrary
 )
 
-
 add_executable(forgepilot-solid-check
     src/solidcheck.cpp
 )
@@ -61,5 +61,23 @@ add_executable(forgepilot-solid-collision-tests
 )
 target_compile_features(forgepilot-solid-collision-tests PRIVATE cxx_std_20)
 target_link_libraries(forgepilot-solid-collision-tests
+    PRIVATE ForgePilot::OpenAutoPathBridge
+)
+
+add_executable(forgepilot-tool-assembly
+    src/toolassembly.cpp
+)
+target_compile_features(forgepilot-tool-assembly PRIVATE cxx_std_20)
+target_link_libraries(forgepilot-tool-assembly
+    PRIVATE
+        ForgePilot::OpenAutoPathBridge
+        Qt6::Core
+)
+
+add_executable(forgepilot-tool-assembly-tests
+    tests/tool_assembly_geometry_tests.cpp
+)
+target_compile_features(forgepilot-tool-assembly-tests PRIVATE cxx_std_20)
+target_link_libraries(forgepilot-tool-assembly-tests
     PRIVATE ForgePilot::OpenAutoPathBridge
 )

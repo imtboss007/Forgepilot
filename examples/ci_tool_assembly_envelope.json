@@ -1,0 +1,43 @@
+{
+  "schema_version": 1,
+  "assembly_name": "CI measured tool assembly",
+  "gauge_length_mm": 100.0,
+  "revision": "ci-synthetic-rev-1",
+  "units": "mm",
+  "coordinate_frame": "tool_gauge_plane",
+  "coordinate_convention": "gauge_plane_origin_negative_z_toward_workpiece",
+  "geometry_type": "coaxial_cylinder_envelope",
+  "accuracy_class": "declared_envelope_only_not_exact_component_cad",
+  "segments": [
+    {
+      "component": "holder_body",
+      "role": "holder",
+      "radius_mm": 25.0,
+      "z_min_mm": -60.0,
+      "z_max_mm": -10.0,
+      "source": "synthetic CI envelope fixture",
+      "geometry_type": "coaxial_cylinder_envelope",
+      "accuracy_class": "declared_envelope_only_not_exact_component_cad"
+    },
+    {
+      "component": "shank",
+      "role": "shank",
+      "radius_mm": 5.0,
+      "z_min_mm": -75.0,
+      "z_max_mm": -60.0,
+      "source": "synthetic CI envelope fixture",
+      "geometry_type": "coaxial_cylinder_envelope",
+      "accuracy_class": "declared_envelope_only_not_exact_component_cad"
+    },
+    {
+      "component": "cutter",
+      "role": "cutter",
+      "radius_mm": 5.0,
+      "z_min_mm": -100.0,
+      "z_max_mm": -75.0,
+      "source": "synthetic CI envelope fixture",
+      "geometry_type": "coaxial_cylinder_envelope",
+      "accuracy_class": "declared_envelope_only_not_exact_component_cad"
+    }
+  ]
+}

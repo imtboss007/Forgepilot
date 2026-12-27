@@ -1,6 +1,6 @@
 """Explicit operator-supplied axial tool assembly envelopes.
 
-These cylinders are conservative planning descriptors, not CAD solids and not
+These cylinders are declared envelope descriptors, not CAD solids and not
 collision certificates. Z is measured from the gauge plane; negative Z points
 toward the workpiece. Geometry is never inferred from a holder name.
 """
@@ -74,3 +74,32 @@ class ToolAssemblyEnvelope:
     @property
     def minimum_z_mm(self) -> float:
         return min(segment.z_min_mm for segment in self.segments)
+
+    def to_native_payload(self) -> dict[str, object]:
+        """Return the versioned JSON contract consumed by the native OCCT bridge."""
+        geometry_type = "coaxial_cylinder_envelope"
+        accuracy_class = "declared_envelope_only_not_exact_component_cad"
+        return {
+            "schema_version": 1,
+            "assembly_name": self.assembly_name,
+            "gauge_length_mm": self.gauge_length_mm,
+            "revision": self.revision,
+            "units": "mm",
+            "coordinate_frame": "tool_gauge_plane",
+            "coordinate_convention": self.coordinate_convention,
+            "geometry_type": geometry_type,
+            "accuracy_class": accuracy_class,
+            "segments": [
+                {
+                    "component": segment.component,
+                    "role": segment.role,
+                    "radius_mm": segment.radius_mm,
+                    "z_min_mm": segment.z_min_mm,
+                    "z_max_mm": segment.z_max_mm,
+                    "source": segment.source,
+                    "geometry_type": geometry_type,
+                    "accuracy_class": accuracy_class,
+                }
+                for segment in self.segments
+            ],
+        }

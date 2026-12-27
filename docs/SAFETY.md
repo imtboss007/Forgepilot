@@ -73,24 +73,37 @@ permission to execute on a CNC machine. NC generation remains disabled.
 
 ## NC preflight limitation
 
-The current Python preflight scans only a small set of text words and declared spindle/feed/tool limits. It is not a G-code interpreter, controller emulator, backplotter, kinematic simulator or collision checker. A clean report is not a safety certificate. Unsupported syntax must be reviewed by a qualified person.
+The current Python preflight scans only a small set of text words and declared
+spindle/feed/tool limits. It is not a G-code interpreter, controller emulator,
+backplotter, kinematic simulator or collision checker. A clean report is not
+a safety certificate. Unsupported syntax must be reviewed by a qualified person.
 
 ## Incident and audit trace
 
 Every future planning result should record source file hashes, machine profile revision, tool/holder revisions, stock and fixture definition, algorithm version, warnings, operator decisions and validation evidence.
 
-
 ## Explicit tool assembly envelope data contract
 
-ForgePilot now accepts typed, operator-supplied coaxial cylinder envelope segments
+ForgePilot accepts typed, operator-supplied coaxial cylinder envelope segments
 for cutter, shank, holder and spindle components. Every segment requires a
 positive radius, axial limits relative to the gauge plane, a component identity
 and a geometry source/revision. Negative Z points from the gauge plane toward
 the workpiece. No radius or axial dimension is inferred from a tool or holder
 name.
 
-This is an input contract only. These cylinders are not imported CAD solids,
-are not yet compared against fixtures or machine geometry, and are not swept
-along motion. A valid envelope record does not establish reach or collision
-clearance. The next native integration must consume verified assembly geometry
-and preserve this limitation until pose and swept-volume tests exist.
+The native integration consumes the versioned JSON representation exported by
+the Python ToolAssemblyEnvelope model. It creates one independent OpenCASCADE
+TopoDS_Solid per declared axial segment, validates each B-rep, and preserves
+component name, role, dimensions, geometry source, assembly revision and
+coordinate convention. The native CLI report records the geometry type and
+its accuracy class.
+
+The generated geometry is a coaxial cylinder envelope based only on the
+operator-supplied measurements. It is not exact CAD for a stepped, tapered,
+eccentric or otherwise complex cutter/holder/spindle. The current input
+contract bounds segments at or below the gauge plane; spindle geometry above
+that plane needs a separately defined frame and is rejected rather than
+silently clipped. This stage constructs geometry only: it does not compare
+components to stock/fixtures, sweep them along toolpaths, validate machine
+kinematics, simulate stock removal or grant execution approval. NC remains
+disabled and qualified engineer review remains mandatory.

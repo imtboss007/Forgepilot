@@ -1,113 +1,97 @@
 # Native STEP and feature-recognition backend
 
-ForgePilot's native backend reuses the pinned upstream
-[OpenAutoPath](https://github.com/dialoug/OpenAutoPath) project rather than
-reimplementing a CAD geometry kernel.
+ForgePilot's native backend reuses the pinned upstream OpenAutoPath project rather than implementing another CAD geometry kernel.
 
-## What the current bridge does
+## Current native capabilities
 
-The optional backend exposes:
+- STEP import through OpenAutoPath's AnalysisPipeline and OCCT/XCAF.
+- Topology indexing through StepIndexer, preserving face identities.
+- Hole recognition through FeatureRecognizer, including dimensions and source face identities where the upstream recognizer resolves them.
+- Three-axis topology scans for slot, pocket and outer-profile candidates.
+- A machine-readable recognition report.
+- Neutral hole-toolpath and slot/pocket-toolpath previews using the pinned upstream planning algorithms.
+- Static STEP B-rep comparison for stock/fixture and fixture/fixture pairs, including common-volume and minimum-distance checks.
+- Operator-supplied rigid transforms from each STEP-local frame into the common machine frame.
 
-- STEP import through OpenAutoPath's `AnalysisPipeline` and XCAF/OCCT.
-- Topology indexing through `StepIndexer`, preserving stable face identities.
-- Hole recognition through `FeatureRecognizer`, including diameter, depth,
-  entry/bottom coordinates and source face IDs where upstream recognition
-  resolves those values.
-- A Z/Y/X three-axis topology scan for blind-slot/blind-pocket face groups and
-  outer-profile candidates, preserving root/terminal face identities.
-- A command-line JSON report which retains the geometry/topology evidence above.
-
-The Python planning adapter can use recognized hole diameter/depth to rank
-matching drill candidates against the supplied tool/holder list. Slot/pocket
-traces and outer profiles do not yet include the width/depth measurements
-required by ForgePilot's selector and therefore remain manual-review items.
-The recognition bridge alone does **not** create toolpaths or generate
-controller-specific NC code. The separate hole and slot/pocket preview commands
-below consume the recognized geometry using OpenAutoPath's machining planners.
-Recognized geometry and face identities are evidence for review, not
-manufacturing approval.
+Recognized topology and generated paths are reviewable engineering evidence, not manufacturing approval. The neutral preview commands do not generate controller-specific NC code.
 
 ## Neutral hole-toolpath preview
 
-A second native command can map recognized holes to the pinned OpenAutoPath
-six-face setup resolver, load a registered `.oaptl` or FreeCAD `.fctl` tool
-library, automatically choose registered tools and produce neutral hole
-toolpath moves:
-
-```bash
+~~~sh
 forgepilot-holepaths path/to/part.step path/to/tool-library.oaptl holepaths.json
-```
+~~~
 
-The report retains setup face, T number, tool identity, move coordinates,
-feeds, planning diagnostics, coverage and structural validation. This is a
-**geometry/toolpath preview**, not controller output. This command currently
-does not load a machine-specific fixture/stock collision scene and therefore
-cannot certify rapid links, clamps, shank/holder/spindle clearance or machine
-envelope. It intentionally sets `nc_generated=false` and must not be sent to
-a machine.
-
-Tool-library cutting speeds/feeds are copied from the library; they are not
-calculated or endorsed by ForgePilot. The preview does not have a machine/fixture
-collision scene and is not controller-specific NC. The example library under
-`examples/` is synthetic CI data only and must not be used as production cutting data.
+The report retains setup face, tool identity, moves, feeds, diagnostics, coverage and structural validation. It does not load a complete machine and fixture collision scene, and cannot certify rapid links, clamps, shank/holder/spindle clearance or machine envelope. It sets nc_generated=false.
 
 ## Neutral slot and pocket-toolpath preview
 
-The native slot/pocket command takes the three-axis inner-wire trace results,
-builds normalized pocket regions from the STEP topology (including measured
-region depth, floor area, boundary loops and islands), then uses the upstream
-automatic milling-tool planner and clearing pipeline against the registered
-end mills:
-
-```bash
+~~~sh
 forgepilot-pocketpaths path/to/part.step path/to/tool-library.oaptl pocketpaths.json
-```
+~~~
 
-The report includes each source face group, selected tool stages, generated
-moves, region-build failures, structural validation and the upstream geometric
-safety-validation result. The geometric validation checks the generated
-toolpath against the recognized region and protected part geometry. It is not
-a complete shop-floor collision certificate: the command does not model the
-vise, clamps, holder/shank/spindle assembly, machine envelope or controller.
-It sets `nc_generated=false`; the report is only a reviewable path proposal.
+The command builds normalized pocket regions from recognized STEP topology and uses the upstream automatic milling planner. Its geometric path validation is not a full shop-floor collision certificate. Vise, clamps, holder/shank/spindle, machine envelope and controller are not fully modeled. It sets nc_generated=false.
+
+## Static STEP solid workholding check
+
+~~~sh
+forgepilot-solid-check stock.step fixture.step [fixture2.step ...] --clearance-mm 1.0
+~~~
+
+The checker uses OCCT B-rep common-volume and minimum-distance operations. Optional 3x4 rigid transforms map each STEP-local frame into the machine frame. The operator must supply datum alignment and the STEP dimensions must be in millimetres. Scale, shear and reflection are rejected. This is a static check and does not sweep tools or validate machine kinematics.
+
+## Native tool assembly envelope geometry
+
+The Python domain model exports an explicit, versioned JSON contract. Example:
+
+~~~python
+import json
+from forgepilot.domain import AxialCylinderEnvelope, ToolAssemblyEnvelope
+
+assembly = ToolAssemblyEnvelope(
+    "BT40 holder and endmill",
+    100.0,
+    (
+        AxialCylinderEnvelope("holder", "holder", 25.0, -60.0, -10.0, "measured drawing rev C"),
+        AxialCylinderEnvelope("shank", "shank", 5.0, -75.0, -60.0, "measured drawing rev C"),
+        AxialCylinderEnvelope("cutter", "cutter", 5.0, -100.0, -75.0, "tool drawing rev A"),
+    ),
+    "assembly-rev-1",
+)
+with open("tool-envelope.json", "w", encoding="utf-8") as output:
+    json.dump(assembly.to_native_payload(), output, indent=2)
+~~~
+
+Run the native bridge:
+
+~~~sh
+forgepilot-tool-assembly tool-envelope.json tool-assembly-report.json
+~~~
+
+The bridge creates one independent TopoDS_Solid per supplied segment using BRepPrimAPI_MakeCylinder, checks each solid with BRepCheck_Analyzer, and compares its volume with the declared radius and axial length. Component identity, role, dimensions, source, assembly revision and gauge-plane coordinate convention remain available in the native geometry structure and JSON report. Components are not fused.
+
+**Accuracy boundary:** these B-reps are coaxial cylindrical envelope approximations, not exact CAD models of complex cutters, shanks, holders or spindle heads. Dimensions must be supplied by the operator; none are inferred. The present frame contract rejects segments extending above the gauge plane because that region requires an explicitly defined spindle frame. This stage constructs geometry only. It does not compare components with stock or fixtures, sweep them along toolpaths, validate machine kinematics, simulate stock removal or generate NC.
+
+The synthetic example under examples/ is CI-only and is not a production tool assembly.
 
 ## Build
 
-The backend is deliberately optional. The Python package and Python CI do not
-fetch or compile OCCT/Qt dependencies.
+The native backend is optional. Python installation and Python CI do not fetch or compile OCCT/Qt dependencies.
 
-Use a C++20 compiler and CMake 3.22+. Follow the pinned OpenAutoPath
-[build guide](https://github.com/dialoug/OpenAutoPath/blob/778ef2b19cf268fffcd8121e57930c05a3b28331/BUILDING.md)
-for the supported platform, Qt 6.11.1, OCCT 7.9.3 and dependency setup.
+Use a C++20 compiler and CMake 3.22+. Follow the pinned OpenAutoPath build guide for the supported platform, Qt 6.11.1 and OCCT 7.9.3.
 
-Configure and build the command:
-
-```bash
+~~~sh
 cmake -S . -B build -DFORGEPILOT_ENABLE_OPENAUTOPATH=ON
-cmake --build build --target forgepilot-step-recognize forgepilot-holepaths forgepilot-pocketpaths
-```
+cmake --build build --target forgepilot-step-recognize forgepilot-holepaths forgepilot-pocketpaths forgepilot-solid-check forgepilot-tool-assembly
+~~~
 
-Run:
+The native backend requires upstream dependencies to be installed or made available as documented by OpenAutoPath. It is not a standalone Python-only feature.
 
-```bash
-forgepilot-step-recognize path/to/part.step > recognition.json
-forgepilot-plan examples/vmc_machine_tool_setup.json \
-  --recognition-report recognition.json
-```
+## Upstream pin and licensing
 
-The executable prints JSON to standard output. Its output location depends on
-the CMake generator and build configuration. The native backend requires the
-upstream dependencies to be installed or made available as documented by
-OpenAutoPath; it is not a standalone Python-only feature.
+The exact upstream commit is 778ef2b19cf268fffcd8121e57930c05a3b28331. The pin is explicit in the root CMakeLists.txt. Updating it requires fresh API, build, test and licence review.
 
-## Pin and licensing
+OpenAutoPath's own code is MIT-licensed. Its THIRD_PARTY_NOTICES lists additional dependency and component licences. Those terms remain separate from ForgePilot's Apache-2.0 licence. Do not remove upstream attribution or third-party notices when distributing a build containing upstream code.
 
-The exact upstream commit is
-`778ef2b19cf268fffcd8121e57930c05a3b28331`. The pin is explicit in the root
-`CMakeLists.txt`. Updating it requires a fresh API, build, test and licence
-review.
+## Safety boundary
 
-OpenAutoPath's own code is MIT-licensed. Its `THIRD_PARTY_NOTICES.md` lists
-additional dependency and component licences. Those terms remain separate from
-ForgePilot's Apache-2.0 licence. Do not remove upstream attribution or
-third-party notices when distributing a build that contains upstream code.
+ForgePilot is not production-certified CNC software. A successful CI run or static geometry check is not permission to run a machine. The current tool-envelope geometry is an input representation and a separate review aid only. NC generation remains disabled in the neutral preview pipeline. Qualified manufacturing review, controller-specific validation, controlled prove-out and shop sign-off remain mandatory.

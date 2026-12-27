@@ -26,12 +26,13 @@
 - [x] Typed work-coordinate transform, stock placement and fixture/clamp keep-out envelope models.
 - [x] Initial machine-travel and conservative AABB overlap checks with an explicit non-certificate boundary.
 - [x] Static STEP B-rep solid comparison for stock/fixture and fixture/fixture pairs, with common-volume and minimum-distance checks.
-- Machine travel, spindle, feed, power, torque and controller capabilities.
-- [x] Define explicit, provenance-bearing axial envelope inputs for cutter, shank, holder and spindle; no dimensions inferred from names.\n- Tool + holder assemblies, gauge length, flute reach and collision envelopes.
-- Versioned machine/tool libraries with provenance.
+- [ ] Machine travel, spindle, feed, power, torque and controller capabilities.
+- [x] Define explicit, provenance-bearing axial envelope inputs for cutter, shank, holder and spindle; no dimensions inferred from names.
 - [x] Import multiple fixture/stock solids from STEP and reject open/invalid solid inputs.
 - [x] Apply explicit, operator-supplied WCS transforms to fixture and stock STEP bodies before comparison (native CI verified on 2026-12-27).
-- Exact machine, tool, holder and spindle geometry, clamp motion, cutter-sweep collision and machine kinematics remain future work.
+- [ ] Build one native OpenCASCADE B-rep solid per declared tool-envelope section; retain component identity, role, dimensions, frame, source and assembly revision (native CI gate added; verification pending).
+- [ ] Compare holder/spindle components against stock, fixtures and clamps while keeping intentional cutter engagement separate.
+- Exact machine, tool, holder and spindle CAD geometry, clamp motion, cutter-sweep collision and machine kinematics remain future work.
 
 ## Phase 4 — process planning
 - [x] First review-only tool candidate selector for confirmed holes, slots, pockets and profiles.
