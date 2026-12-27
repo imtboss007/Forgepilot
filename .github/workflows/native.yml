@@ -40,6 +40,7 @@ jobs:
           cache-environment: true
       - name: Configure pinned OpenAutoPath and ForgePilot bridge
         run: |
+          set -euo pipefail
           cmake -S . -B build-native -G Ninja \
             -DCMAKE_BUILD_TYPE=Release \
             "-DCMAKE_PREFIX_PATH=$CONDA_PREFIX" \
@@ -57,10 +58,12 @@ jobs:
         run: cmake --build build-native --target forgepilot-pocketpaths --parallel 4
       - name: Build exact static STEP solid check and geometry tests
         run: |
+          set -euo pipefail
           cmake --build build-native --target forgepilot-solid-check forgepilot-solid-collision-tests --parallel 4
           ./build-native/native/forgepilot-solid-collision-tests
       - name: Build tool assembly geometry and JSON adapter
         run: |
+          set -euo pipefail
           cmake --build build-native --target forgepilot-tool-assembly forgepilot-tool-assembly-tests --parallel 4
           ./build-native/native/forgepilot-tool-assembly-tests
           cmake --build build-native --target forgepilot-tool-clearance-tests --parallel 4
@@ -70,6 +73,7 @@ jobs:
           jq -e '.status == "geometry_built_for_review" and .coordinate_frame == "tool_gauge_plane" and .assembly_revision == "ci-synthetic-rev-1" and (.components | length) == 3 and ([.components[].role] | sort) == ["cutter", "holder", "shank"] and ([.components[] | select(.brep_valid == true and .solid_count == 1 and .geometry_type == "coaxial_cylinder_envelope" and .accuracy_class == "declared_envelope_only_not_exact_component_cad" and .geometry_source == "synthetic CI envelope fixture" and .assembly_revision == "ci-synthetic-rev-1")] | length) == 3 and .collision_certificate == false and .nc_generated == false' build-native/tool_assembly_geometry.json
       - name: Check CLI usage and exit contract
         run: |
+          set -euo pipefail
           set +e
           ./build-native/native/forgepilot-step-recognize
           code=$?
@@ -97,6 +101,7 @@ jobs:
           test "$assembly_code" -eq 64
       - name: Run STEP recognition on upstream multi-feature test part
         run: |
+          set -euo pipefail
           sample="$(find "$RUNNER_TEMP/forgepilot-dependencies" -type f -name cam_feature_test.stp -print -quit)"
           test -n "$sample"
           ./build-native/native/forgepilot-step-recognize "$sample" > build-native/cam_feature_recognition.json
@@ -104,6 +109,7 @@ jobs:
           jq -e '.status == "ok" and .holes == 8 and .slots == 2 and .outer_profiles == 6 and .three_axis_ok == true' build-native/cam_feature_recognition.json
       - name: Run STEP recognition on second independent rounded-relief model
         run: |
+          set -euo pipefail
           sample="$(find "$RUNNER_TEMP/forgepilot-dependencies" -type f -name rounded_relief.step -print -quit)"
           test -n "$sample"
           ./build-native/native/forgepilot-step-recognize "$sample" > build-native/rounded_relief_recognition.json
@@ -111,6 +117,7 @@ jobs:
           jq -e '.status == "ok" and .units > 0 and .faces > 0 and .three_axis_ok == true' build-native/rounded_relief_recognition.json
       - name: Run exact STEP solid comparison smoke test
         run: |
+          set -euo pipefail
           sample="$(find "$RUNNER_TEMP/forgepilot-dependencies" -type f -name cam_feature_test.stp -print -quit)"
           test -n "$sample"
           ./build-native/native/forgepilot-solid-check "$sample" "$sample" --stock-transform examples/ci_identity_machine_transform.csv --fixture-transform "$sample" examples/ci_identity_machine_transform.csv --clearance-mm 1.0 > build-native/solid_check_smoke.json
@@ -118,12 +125,14 @@ jobs:
           jq -e '.status == "blocked_for_review" and .stock.local_to_machine_transform.applied == true and .fixtures[0].local_to_machine_transform.applied == true and .exact_static_brep_checks_performed == true and .collision_certificate == false and .nc_generated == false and (.checks | length) > 0 and ([.checks[] | select(.relation == "interference")] | length) > 0' build-native/solid_check_smoke.json
       - name: Generate neutral hole toolpath preview using synthetic CI tool library
         run: |
+          set -euo pipefail
           sample="$(find "$RUNNER_TEMP/forgepilot-dependencies" -type f -name cam_feature_test.stp -print -quit)"
           ./build-native/native/forgepilot-holepaths "$sample" examples/ci_example_tool_library.oaptl build-native/holepaths_preview.json
           jq '{status, recognized_hole_segments, ready_hole_inputs, operation_count, move_count, coverage, validation, production_safety_evidence, nc_generated, collision_validation}' build-native/holepaths_preview.json
           jq -e '.status == "preview_generated" and .recognized_hole_segments == 8 and .operation_count > 0 and .move_count > 0 and .coverage.audited == true and .coverage.complete == true and .coverage.covered_hole_segments == 8 and .coverage.uncovered_count == 0 and .coverage.blocking_issue_count == 0 and .validation.ok == (.validation.error_count == 0) and .validation.clean == (.validation.ok and .validation.warning_count == 0) and .validation.requires_review == (.validation.warning_count > 0 or .validation.error_count > 0) and .validation.warning_count == ([.validation.issues[] | select(.severity == "warning")] | length) and .validation.error_count == ([.validation.issues[] | select(.severity == "error")] | length) and .validation.warning_assessment.raw_warning_count == .validation.warning_count and .validation.warning_assessment.explained_chip_break_entry_count > 0 and .validation.warning_assessment.unclassified_warning_count == 0 and .validation.warning_assessment.all_warnings_explained == true and (.validation.warning_assessment.explained_chip_break_entry_count + .validation.warning_assessment.unclassified_warning_count) == .validation.warning_count and ([.operations[] | select(.strategy == "small_drill" and .drill_cycle.type == "chip_break")] | length) == .validation.warning_assessment.explained_chip_break_entry_count and ([.validation.warning_assessment.issues[] | select(.classification == "explained_chip_break_cycle_entry")] | length) == .validation.warning_count and .nc_generated == false and .collision_validation == "not_performed" and .production_safety_evidence.complete == false' build-native/holepaths_preview.json
       - name: Generate neutral slot and pocket-toolpath preview from upstream STEP sample
         run: |
+          set -euo pipefail
           sample="$(find "$RUNNER_TEMP/forgepilot-dependencies" -type f -name cam_feature_test.stp -print -quit)"
           set +e
           ./build-native/native/forgepilot-pocketpaths "$sample" examples/ci_example_tool_library.oaptl build-native/pocketpaths_preview.json

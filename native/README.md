@@ -79,7 +79,7 @@ The native clearance API checks the declared **non-cutting** tool components (sh
 
 Cutter components are intentionally excluded because cutter/workpiece contact can be the intended cutting engagement; this check must not misclassify that contact as a holder collision. A missing non-cutting component or obstacle is an error, not a clear result. This stage checks static poses only: it does not sweep along toolpaths, model a machine's moving axes, infer setup alignment, or certify safety. Cylindrical envelope accuracy limitations still apply.
 
-The native API is `check_tool_assembly_clearance` in `forgepilot/tool_assembly_clearance.hpp`. Its geometry tests cover holder interference, gauge-to-machine translation, clearance shortfall, cutter exclusion and separated components. A command-line scene adapter and end-to-end STEP fixture are a follow-on integration task; the API is not yet exposed as a production CLI.
+The native API is `check_tool_assembly_clearance` in `forgepilot/tool_assembly_clearance.hpp`. Its geometry tests cover holder interference, gauge-to-machine translation, clearance shortfall, cutter exclusion and separated components. A command-line scene adapter and end-to-end STEP fixture are a follow-on integration task; the API is not yet exposed as a production CLI. Native workflow command blocks run with explicit fail-fast shell settings so a failed test cannot be masked by a later successful report command.
 
 ## Build
 

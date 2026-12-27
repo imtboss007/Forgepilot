@@ -3,6 +3,7 @@
 #include <BRepPrimAPI_MakeBox.hxx>
 #include <gp_Pnt.hxx>
 
+#include <cmath>
 #include <iostream>
 #include <stdexcept>
 #include <string>
@@ -55,10 +56,11 @@ void test_transform_and_clearance_shortfall_are_reported()
     gauge_to_machine.translation_mm = {100.0, 0.0, 0.0};
     const auto result = check_tool_assembly_clearance(
         assembly(), gauge_to_machine,
-        {{"guard", box("guard", 109.5, -1.0, -20.0, 2.0, 2.0, 10.0)}}, 1.0);
+        {{"guard", box("guard", 110.5, -1.0, -20.0, 2.0, 2.0, 10.0)}}, 1.0);
     if (result.all_pairs_clear ||
-        result.pairs.front().comparison.relation != SolidRelation::ClearanceShortfall) {
-        throw std::runtime_error("Gauge-to-machine transform or clearance shortfall failed");
+        result.pairs.front().comparison.relation != SolidRelation::ClearanceShortfall ||
+        std::abs(result.pairs.front().comparison.minimum_distance_mm - 0.5) > 1.0e-5) {
+        throw std::runtime_error("Gauge-to-machine transform or 0.5 mm clearance shortfall failed");
     }
 }
 

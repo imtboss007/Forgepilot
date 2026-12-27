@@ -650,3 +650,19 @@ A future release report must include the fields below; this is a checklist, not 
 - **Delivery:** commit(s), PR(s), artifacts, checksums, remaining defects, real blockers and outstanding requirements.
 
 Do not publish capability counts until the repository inventory has actually been completed and deduplicated.
+
+
+### O. Stage C implementation checkpoint — 2026-12-27
+
+| Item | Status | Evidence |
+|---|---|---|
+| Native static-clearance API for declared non-cutting tool envelopes | IMPLEMENTED | `native/src/tool_assembly_clearance.cpp`; checks holder/shank/spindle-role geometry against supplied static obstacle solids. |
+| Common machine-frame transform and minimum-clearance comparison | IMPLEMENTED | Reuses the rigid-transform and exact static B-rep comparison functions. |
+| Cutter engagement exclusion | IMPLEMENTED | Cutter components are skipped deliberately; the report counts skipped cutters. |
+| Geometry tests | CORRECTIVE TEST UPDATE REQUIRED | Initial workflow log showed 2/3 passing; the shortfall fixture intersected the holder instead of sitting 0.5 mm clear. Correct the fixture and assert the measured 0.5 mm distance. |
+| CI failure propagation | CORRECTIVE WORKFLOW UPDATE REQUIRED | The custom `micromamba-shell` did not fail-fast by default; add `set -euo pipefail` to each multi-command run block so failed tests fail the job. |
+| STEP/JSON command-line scene adapter | MISSING | Required before users can run the static check directly from a complete tool/stock/fixture scene. |
+| Swept clearance along neutral toolpaths | NOT STARTED | Requires a reviewed pose/transform contract and conservative swept-volume implementation. |
+| Machine-axis kinematics and collision certification | NOT IMPLEMENTED | Remains outside Stage C. |
+
+Do not mark Stage C complete until the corrected native and Python workflows pass on the same commit and the API/CLI integration boundary is explicitly documented. The API implementation is present, but Stage C remains a partial engineering slice rather than an end-user finished feature.
