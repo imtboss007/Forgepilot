@@ -25,10 +25,13 @@
 ## Phase 3 — shop-floor digital twin
 - [x] Typed work-coordinate transform, stock placement and fixture/clamp keep-out envelope models.
 - [x] Initial machine-travel and conservative AABB overlap checks with an explicit non-certificate boundary.
+- [x] Static STEP B-rep solid comparison for stock/fixture and fixture/fixture pairs, with common-volume and minimum-distance checks.
 - Machine travel, spindle, feed, power, torque and controller capabilities.
 - Tool + holder assemblies, gauge length, flute reach and collision envelopes.
 - Versioned machine/tool libraries with provenance.
-- Exact solid models for machine, fixtures, clamps, vise, stock, tools and holders remain future work.
+- [x] Import multiple fixture/stock solids from STEP and reject open/invalid solid inputs.
+- [ ] Apply explicit, operator-supplied WCS transforms to fixture and stock STEP bodies before comparison.
+- Exact machine, tool, holder and spindle geometry, clamp motion, cutter-sweep collision and machine kinematics remain future work.
 
 ## Phase 4 — process planning
 - [x] First review-only tool candidate selector for confirmed holes, slots, pockets and profiles.
@@ -51,7 +54,7 @@
 - [ ] Extend slot/pocket coverage to more complex islands, open boundaries, counterbore-like regions and external profiles.
 - Integrate mature CAM algorithms rather than inventing geometry kernels.
 - Stock-removal simulation and remaining-stock comparison.
-- Cutter, shank, holder, fixture and machine collision analysis.
+- [ ] Cutter, shank, holder and spindle swept-volume collision analysis against fixture/stock/machine solids.
 - Machine-specific postprocessors with regression fixtures.
 - Controller dialect tests and NC backplot.
 

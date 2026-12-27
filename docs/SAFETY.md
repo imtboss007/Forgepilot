@@ -35,6 +35,21 @@ no overlap is not proof of safe clearance. A blocked result is a conservative
 review flag, not a confirmed physical collision. Engineer review remains
 mandatory and the report never grants machine-execution approval.
 
+## Static STEP solid workholding check limitation
+
+The native solid checker imports closed solids through the pinned OpenAutoPath
+STEP/XCAF pipeline, then uses OpenCASCADE B-rep common-volume and minimum-distance
+operations for fixed stock/fixture and fixture/fixture pairs. It requires the
+operator to provide STEP files already aligned in one machine coordinate frame
+and exported in millimetres. The command does not infer or transform datums.
+
+This check is static. It does not sweep cutters or holders, model clamp motion,
+check machine-body geometry or kinematics, or simulate material removal.
+"Separated" is not a machining safety certificate. "Interference", "touching"
+and "clearance shortfall" are review-blocking findings, not an automatic machine
+control signal. Human review and a separate qualified CAM simulation remain
+mandatory.
+
 ## Native geometry and toolpath preview limitation
 
 The optional native OpenAutoPath bridge can import STEP geometry, recognize hole

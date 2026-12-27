@@ -53,6 +53,10 @@ jobs:
         run: cmake --build build-native --target forgepilot-holepaths --parallel 4
       - name: Build neutral slot and pocket preview executable
         run: cmake --build build-native --target forgepilot-pocketpaths --parallel 4
+      - name: Build exact static STEP solid check and geometry tests
+        run: |
+          cmake --build build-native --target forgepilot-solid-check forgepilot-solid-collision-tests --parallel 4
+          ./build-native/native/forgepilot-solid-collision-tests
       - name: Check CLI usage and exit contract
         run: |
           set +e
@@ -70,6 +74,11 @@ jobs:
           pocket_code=$?
           set -e
           test "$pocket_code" -eq 64
+          set +e
+          ./build-native/native/forgepilot-solid-check
+          solid_code=$?
+          set -e
+          test "$solid_code" -eq 64
       - name: Run STEP recognition on upstream multi-feature test part
         run: |
           sample="$(find "$RUNNER_TEMP/forgepilot-dependencies" -type f -name cam_feature_test.stp -print -quit)"
@@ -84,6 +93,13 @@ jobs:
           ./build-native/native/forgepilot-step-recognize "$sample" > build-native/rounded_relief_recognition.json
           jq '{status, units, faces, holes, slots, pockets, outer_profiles, three_axis_ok}' build-native/rounded_relief_recognition.json
           jq -e '.status == "ok" and .units > 0 and .faces > 0 and .three_axis_ok == true' build-native/rounded_relief_recognition.json
+      - name: Run exact STEP solid comparison smoke test
+        run: |
+          sample="$(find "$RUNNER_TEMP/forgepilot-dependencies" -type f -name cam_feature_test.stp -print -quit)"
+          test -n "$sample"
+          ./build-native/native/forgepilot-solid-check "$sample" "$sample" --clearance-mm 1.0 > build-native/solid_check_smoke.json
+          jq '{status, units, coordinate_frame, stock, fixtures, checks, exact_static_brep_checks_performed, collision_certificate, nc_generated}' build-native/solid_check_smoke.json
+          jq -e '.status == "blocked_for_review" and .exact_static_brep_checks_performed == true and .collision_certificate == false and .nc_generated == false and (.checks | length) > 0 and ([.checks[] | select(.relation == "interference")] | length) > 0' build-native/solid_check_smoke.json
       - name: Generate neutral hole toolpath preview using synthetic CI tool library
         run: |
           sample="$(find "$RUNNER_TEMP/forgepilot-dependencies" -type f -name cam_feature_test.stp -print -quit)"
@@ -113,4 +129,5 @@ jobs:
             build-native/rounded_relief_recognition.json
             build-native/holepaths_preview.json
             build-native/pocketpaths_preview.json
+            build-native/solid_check_smoke.json
           if-no-files-found: ignore

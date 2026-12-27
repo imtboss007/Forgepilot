@@ -77,6 +77,34 @@ recommendation is made: report values are maximum declared ceilings only.
 
 For native recognized holes, the upstream geometry report includes source face IDs and entry/bottom coordinates. The Python tool selector uses the reported diameter and depth for candidate matching only; it does not independently verify tolerances, coordinate systems, entry direction, drilling cycle or toolpath clearance.
 
+## Exact static STEP solid workholding check
+
+The native solid checker compares a stock STEP model against one or more fixture
+STEP models, then checks fixture-to-fixture pairs. Each file may contain multiple
+closed solids. Open shells and invalid solids are rejected.
+
+All source STEP files must be exported in **millimetres** and positioned in the
+same machine coordinate frame before calling the command. No WCS transform,
+offset, rotation, or guessed alignment is applied by this checker.
+
+Build and run:
+
+~~~bash
+cmake --build build-native --target forgepilot-solid-check
+forgepilot-solid-check stock-machine-frame.step vise.step clamp-left.step clamp-right.step --clearance-mm 2.0
+~~~
+
+The checker uses OpenCASCADE B-rep common-volume calculation to identify
+positive-volume interference and minimum solid-to-solid distance to classify
+touching, clearance shortfalls, or separation. The requested clearance is in
+millimetres. A static result of separated means only that the supplied STEP
+solids meet the requested pairwise distance at their current fixed positions.
+
+This is **not** a toolpath sweep or machine simulation. It does not check a
+cutter, shank, holder, spindle head, changing clamp position, machine body,
+kinematics, stock removal, or postprocessor output. It cannot certify that a
+machining operation is safe. All results require qualified engineering review.
+
 ## Native milling preview
 
 After building the optional native backend and loading a registered OpenAutoPath
