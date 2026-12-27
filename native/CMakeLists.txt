@@ -90,3 +90,13 @@ target_compile_features(forgepilot-tool-clearance-tests PRIVATE cxx_std_20)
 target_link_libraries(forgepilot-tool-clearance-tests
     PRIVATE ForgePilot::OpenAutoPathBridge
 )
+
+add_executable(forgepilot-tool-clearance
+    src/toolclearance.cpp
+)
+target_compile_features(forgepilot-tool-clearance PRIVATE cxx_std_20)
+target_link_libraries(forgepilot-tool-clearance
+    PRIVATE
+        ForgePilot::OpenAutoPathBridge
+        OAP::ToolLibrary
+)

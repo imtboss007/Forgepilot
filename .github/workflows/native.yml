@@ -66,7 +66,7 @@ jobs:
           set -euo pipefail
           cmake --build build-native --target forgepilot-tool-assembly forgepilot-tool-assembly-tests --parallel 4
           ./build-native/native/forgepilot-tool-assembly-tests
-          cmake --build build-native --target forgepilot-tool-clearance-tests --parallel 4
+          cmake --build build-native --target forgepilot-tool-clearance forgepilot-tool-clearance-tests --parallel 4
           ./build-native/native/forgepilot-tool-clearance-tests
           ./build-native/native/forgepilot-tool-assembly examples/ci_tool_assembly_envelope.json > build-native/tool_assembly_geometry.json
           jq '{status, coordinate_frame, assembly_name, assembly_revision, components, collision_certificate, nc_generated}' build-native/tool_assembly_geometry.json
@@ -99,6 +99,11 @@ jobs:
           assembly_code=$?
           set -e
           test "$assembly_code" -eq 64
+          set +e
+          ./build-native/native/forgepilot-tool-clearance
+          clearance_code=$?
+          set -e
+          test "$clearance_code" -eq 64
       - name: Run STEP recognition on upstream multi-feature test part
         run: |
           set -euo pipefail
@@ -123,6 +128,17 @@ jobs:
           ./build-native/native/forgepilot-solid-check "$sample" "$sample" --stock-transform examples/ci_identity_machine_transform.csv --fixture-transform "$sample" examples/ci_identity_machine_transform.csv --clearance-mm 1.0 > build-native/solid_check_smoke.json
           jq '{status, coordinate_frame, stock, fixtures, checks, exact_static_brep_checks_performed, collision_certificate, nc_generated}' build-native/solid_check_smoke.json
           jq -e '.status == "blocked_for_review" and .stock.local_to_machine_transform.applied == true and .fixtures[0].local_to_machine_transform.applied == true and .exact_static_brep_checks_performed == true and .collision_certificate == false and .nc_generated == false and (.checks | length) > 0 and ([.checks[] | select(.relation == "interference")] | length) > 0' build-native/solid_check_smoke.json
+      - name: Run static non-cutting tool clearance against upstream STEP solid
+        run: |
+          set -euo pipefail
+          sample="$(find "$RUNNER_TEMP/forgepilot-dependencies" -type f -name cam_feature_test.stp -print -quit)"
+          test -n "$sample"
+          ./build-native/native/forgepilot-tool-clearance \
+            examples/ci_tool_assembly_envelope.json \
+            examples/ci_identity_machine_transform.csv \
+            1.0 "$sample" > build-native/tool_clearance_smoke.json
+          jq '{status, assembly_name, assembly_revision, checked_component_count, checked_obstacle_count, skipped_cutter_component_count, checks, all_non_cutting_components_clear, collision_certificate, nc_generated}' build-native/tool_clearance_smoke.json
+          jq -e '.report_type == "static_tool_assembly_clearance" and (.status == "static_clearance_passed" or .status == "static_clearance_blocked") and .checked_component_count == 2 and .checked_obstacle_count == 1 and .skipped_cutter_component_count == 1 and (.checks | length) == 2 and ([.checks[] | select(.relation == "interference" or .relation == "touching" or .relation == "clearance_shortfall" or .relation == "separated")] | length) == 2 and .all_non_cutting_components_clear == (.status == "static_clearance_passed") and .collision_certificate == false and .nc_generated == false' build-native/tool_clearance_smoke.json
       - name: Generate neutral hole toolpath preview using synthetic CI tool library
         run: |
           set -euo pipefail
@@ -156,4 +172,5 @@ jobs:
             build-native/pocketpaths_preview.json
             build-native/solid_check_smoke.json
             build-native/tool_assembly_geometry.json
+            build-native/tool_clearance_smoke.json
           if-no-files-found: ignore

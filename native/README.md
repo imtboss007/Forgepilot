@@ -81,6 +81,26 @@ Cutter components are intentionally excluded because cutter/workpiece contact ca
 
 The native API is `check_tool_assembly_clearance` in `forgepilot/tool_assembly_clearance.hpp`. Its geometry tests cover holder interference, gauge-to-machine translation, clearance shortfall, cutter exclusion and separated components. A command-line scene adapter and end-to-end STEP fixture are a follow-on integration task; the API is not yet exposed as a production CLI. Native workflow command blocks run with explicit fail-fast shell settings so a failed test cannot be masked by a later successful report command.
 
+### Command-line static clearance scene
+
+Build and run the CLI with a version-1 tool assembly envelope, the tool gauge-plane-to-machine transform, a required clearance in millimetres and one or more STEP obstacle models:
+
+~~~sh
+cmake --build build --target forgepilot-tool-clearance
+forgepilot-tool-clearance tool-envelope.json gauge-to-machine.csv 1.0 stock.step fixture.step --report clearance.json
+~~~
+
+An optional obstacle transform can be supplied for a STEP obstacle that is not already aligned to the common machine frame:
+
+~~~sh
+forgepilot-tool-clearance tool-envelope.json gauge-to-machine.csv 1.0 stock.step fixture.step \
+  --obstacle-transform fixture.step fixture-to-machine.csv \
+  --report clearance.json
+~~~
+
+The report identifies every non-cutting component/obstacle pair, relation, minimum distance and intersection volume. A generated report has either \`static_clearance_passed\` or \`static_clearance_blocked\` status. Exit code 0 means the report was generated successfully, not that the scene is clear; consumers must inspect the JSON status. Invalid input or geometry errors return a non-zero execution error. The check remains static and depends on truthful dimensions and operator-supplied coordinate alignment.
+
+
 ## Build
 
 The native backend is optional. Python installation and Python CI do not fetch or compile OCCT/Qt dependencies.
@@ -89,7 +109,7 @@ Use a C++20 compiler and CMake 3.22+. Follow the pinned OpenAutoPath build guide
 
 ~~~sh
 cmake -S . -B build -DFORGEPILOT_ENABLE_OPENAUTOPATH=ON
-cmake --build build --target forgepilot-step-recognize forgepilot-holepaths forgepilot-pocketpaths forgepilot-solid-check forgepilot-tool-assembly
+cmake --build build --target forgepilot-step-recognize forgepilot-holepaths forgepilot-pocketpaths forgepilot-solid-check forgepilot-tool-assembly forgepilot-tool-clearance
 ~~~
 
 The native backend requires upstream dependencies to be installed or made available as documented by OpenAutoPath. It is not a standalone Python-only feature.
