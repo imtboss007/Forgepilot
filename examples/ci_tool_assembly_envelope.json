@@ -34,7 +34,7 @@
     {
       "component": "cutter",
       "role": "cutter",
-      "radius_mm": 5.0,
+      "radius_mm": 3.0,
       "z_min_mm": -100.0,
       "z_max_mm": -75.0,
       "source": "synthetic CI envelope fixture",

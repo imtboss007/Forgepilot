@@ -177,15 +177,15 @@ jobs:
           while IFS='|' read -r envelope tool_number tool_id; do
             if jq -e --arg tool_id "$tool_id" --argjson tool_number "$tool_number" 'any(.operations[]; .tool_id == $tool_id and .tool_number == $tool_number)' build-native/holepaths_preview.json >/dev/null; then
               matched_tool_count=$((matched_tool_count + 1))
-              bundle="build-native/holepath_poses_t\${tool_number}.json"
+              bundle="build-native/holepath_poses_t$tool_number.json"
               python -m forgepilot.cam.pose_adapter \
                 build-native/holepaths_preview.json "$envelope" \
                 examples/ci_identity_machine_transform.csv "$bundle"
               jq -e --arg tool_id "$tool_id" --argjson tool_number "$tool_number" '.status == "pose_bundle_generated_for_review" and .tool_id == $tool_id and .tool_number == $tool_number and .matched_operation_count > 0 and (.paths | length) == .matched_operation_count and .collision_certificate == false and .nc_generated == false' "$bundle"
               ./build-native/native/forgepilot-tool-sweep-clearance \
                 "$envelope" "$bundle" 1.0 "$sample" \
-                > "build-native/holepath_sweep_t\${tool_number}.json"
-              jq -e '.report_type == "swept_tool_assembly_clearance_bundle" and (.status == "swept_clearance_passed" or .status == "swept_clearance_blocked") and .path_count > 0 and (.paths | length) == .path_count and .collision_certificate == false and .nc_generated == false' "build-native/holepath_sweep_t\${tool_number}.json"
+                > "build-native/holepath_sweep_t$tool_number.json"
+              jq -e '.report_type == "swept_tool_assembly_clearance_bundle" and (.status == "swept_clearance_passed" or .status == "swept_clearance_blocked") and .path_count > 0 and (.paths | length) == .path_count and .collision_certificate == false and .nc_generated == false' "build-native/holepath_sweep_t$tool_number.json"
             fi
           done <<'TOOLS'
           examples/ci_tool_assembly_envelope.json|1|demo-drill-6

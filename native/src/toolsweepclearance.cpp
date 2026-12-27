@@ -171,7 +171,8 @@ forgepilot::native::ToolGaugePlanePath read_pose_path_object(
 }
 
 std::vector<forgepilot::native::ToolGaugePlanePath> read_pose_paths(
-    const std::string& path
+    const std::string& path,
+    bool& bundle_input
 )
 {
     std::ifstream input(path, std::ios::binary);
@@ -194,7 +195,8 @@ std::vector<forgepilot::native::ToolGaugePlanePath> read_pose_paths(
 
     std::vector<forgepilot::native::ToolGaugePlanePath> result;
     const QJsonValue paths_value = object.value(QStringLiteral("paths"));
-    if (paths_value.isUndefined()) {
+    bundle_input = !paths_value.isUndefined();
+    if (!bundle_input) {
         result.push_back(read_pose_path_object(object));
     } else {
         if (!paths_value.isArray() || paths_value.toArray().isEmpty()) {
@@ -387,7 +389,8 @@ int main(int argc, char** argv)
 
         const auto specification = read_tool_specification(envelope_path);
         const auto geometry = forgepilot::native::build_tool_assembly_geometry(specification);
-        const auto paths = read_pose_paths(pose_path);
+        bool bundle_input = false;
+        const auto paths = read_pose_paths(pose_path, bundle_input);
 
         std::vector<forgepilot::native::NamedSolidObstacle> obstacles;
         obstacles.reserve(obstacle_paths.size());
@@ -415,7 +418,7 @@ int main(int argc, char** argv)
         }
 
         QJsonObject rendered_report;
-        if (path_reports.size() == 1) {
+        if (!bundle_input) {
             rendered_report = path_reports[0].toObject();
         } else {
             rendered_report.insert(QStringLiteral("product"), QStringLiteral("ForgePilot"));

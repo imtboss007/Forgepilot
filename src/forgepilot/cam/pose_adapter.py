@@ -288,7 +288,6 @@ def build_pose_bundle(
             "source_coordinate_frame": "step_model_world",
             "source_path_point_reference": "cutter_end_reference_point",
             "cutter_tip_z_mm": cutter_tip_z_mm,
-        "cutter_envelope_diameter_mm": cutter_diameter_mm,
             "cutter_envelope_diameter_mm": cutter_diameter_mm,
             "gauge_plane_offset_from_cutter_end_mm": -cutter_tip_z_mm,
         })
@@ -315,6 +314,7 @@ def build_pose_bundle(
         "tool_envelope_assembly": envelope.get("assembly_name"),
         "tool_envelope_revision": envelope.get("revision"),
         "cutter_tip_z_mm": cutter_tip_z_mm,
+        "cutter_envelope_diameter_mm": cutter_diameter_mm,
         "matched_operation_count": len(paths),
         "excluded_operation_count": len(excluded),
         "excluded_operations": excluded,

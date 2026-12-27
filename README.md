@@ -133,3 +133,6 @@ Every automated decision must be explainable, traceable to input geometry or a s
 ## Licence
 
 ForgePilot's original code in this repository is licensed under Apache-2.0. Third-party components retain their own licences and notices. See [LICENSE](LICENSE).
+
+
+Hole-preview pose conversion is available through `forgepilot-holepath-poses`; see [native backend instructions](native/README.md) for the explicit coordinate and tool-identity contract.
