@@ -42,7 +42,7 @@
 - [x] Enforce full 8/8 hole-segment coverage in the pinned native CI fixture (8 operations / 665 moves).
 - [x] Build normalized slot/pocket regions and generate automatic milling preview operations from recognized STEP topology (2 regions / 2 operations / 315 moves / 12 tool stages on the pinned fixture).
 - [x] Run geometric pocket-path validation on the pinned fixture; report machine/fixture collision validation separately as not performed.
-- [ ] Resolve the five missing-plunge warnings currently surfaced by the hole preview fixture, or document their expected meaning with upstream evidence.
+- [x] Trace the five generic missing-plunge warnings to the pinned upstream G73 chip-break entry semantics; annotate only verified cases in the ForgePilot report while preserving raw warnings and review status.
 - [ ] Validate hole and slot/pocket previews across multiple independent STEP parts and registered tool libraries.
 - [ ] Extend slot/pocket coverage to more complex islands, open boundaries, counterbore-like regions and external profiles.
 - Integrate mature CAM algorithms rather than inventing geometry kernels.
