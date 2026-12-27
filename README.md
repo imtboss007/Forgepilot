@@ -44,7 +44,7 @@ src/forgepilot/
 tests/
 docs/
 integrations/   upstream evaluation and integration records
-native/         optional C++ STEP, feature-recognition and holepath preview bridge
+native/         optional C++ STEP, feature-recognition, hole and slot/pocket preview bridge
 .github/workflows/
 ```
 
@@ -66,7 +66,7 @@ Optional native build:
 
 ```bash
 cmake -S . -B build -DFORGEPILOT_ENABLE_OPENAUTOPATH=ON
-cmake --build build --target forgepilot-step-recognize forgepilot-holepaths
+cmake --build build --target forgepilot-step-recognize forgepilot-holepaths forgepilot-pocketpaths
 ```
 
 Recognize a STEP model, then use the resulting evidence with an operator-supplied
@@ -77,16 +77,21 @@ forgepilot-step-recognize part.step > recognition.json
 forgepilot-plan examples/vmc_machine_tool_setup.json --recognition-report recognition.json
 ```
 
-For registered OpenAutoPath `.oaptl` tool libraries, ForgePilot also has a
-neutral hole-toolpath preview command:
+For registered OpenAutoPath `.oaptl` or compatible FreeCAD `.fctl` tool
+libraries, ForgePilot has separate neutral hole and slot/pocket preview commands:
 
 ```bash
 forgepilot-holepaths part.step tool-library.oaptl holepaths.json
+forgepilot-pocketpaths part.step tool-library.oaptl pocketpaths.json
 ```
 
-This outputs path geometry and diagnostics only. It is not controller NC code
-and does not certify stock, fixtures, holders, spindle or machine-envelope
-clearance.
+The hole workflow resolves setups and registered drills; the slot/pocket
+workflow builds regions from recognized face/wire topology, measures their
+boundary/depth geometry and plans clearing stages with registered milling tools.
+Both produce reviewable path proposals, not controller NC code. The native
+validation workflow checks representative STEP inputs and is being tightened
+to require complete hole coverage. Neither command provides a complete machine,
+vise, clamp, holder, spindle or machine-envelope collision certificate.
 
 ## Current implementation status
 
@@ -98,9 +103,10 @@ clearance.
 - [x] Unit tests and CI workflow
 - [x] Optional native STEP/XCAF import and feature-recognition bridge (OpenAutoPath), built and smoke-tested in Linux CI
 - [x] Hole geometry handoff to review-only tool candidate selection
-- [x] Native neutral hole-toolpath preview CLI wired to the upstream tool library and automatic hole workflow (native runtime validation in CI)
-- [ ] Finish native hole-toolpath runtime validation and test more part geometries
-- [ ] Measure slot/pocket widths and depths and connect traced topology to milling toolpaths
+- [x] Native neutral hole-toolpath preview CLI wired to the upstream tool library and automatic hole workflow
+- [x] Native slot/pocket region-builder and automatic milling-toolpath preview command wired to recognized STEP topology
+- [ ] Enforce full 8/8 coverage in the native hole-toolpath CI fixture and test more part geometries
+- [ ] Validate slot/pocket region generation and clearing output on representative STEP parts
 - [ ] Calibrated feature confidence and expanded drawing provenance policy
 - [ ] Tool/holder collision and reach analysis
 - [ ] Setup, fixture and operation planning
