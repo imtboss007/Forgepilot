@@ -34,3 +34,14 @@ target_link_libraries(forgepilot-holepaths
         OAP::ToolpathAdapter
         OAP::ToolLibrary
 )
+
+add_executable(forgepilot-pocketpaths
+    src/pocketpaths.cpp
+)
+target_compile_features(forgepilot-pocketpaths PRIVATE cxx_std_20)
+target_link_libraries(forgepilot-pocketpaths
+    PRIVATE
+        ForgePilot::OpenAutoPathBridge
+        OAP::ToolpathAdapter
+        OAP::ToolLibrary
+)
