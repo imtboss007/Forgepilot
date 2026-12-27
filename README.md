@@ -88,10 +88,16 @@ forgepilot-pocketpaths part.step tool-library.oaptl pocketpaths.json
 The hole workflow resolves setups and registered drills; the slot/pocket
 workflow builds regions from recognized face/wire topology, measures their
 boundary/depth geometry and plans clearing stages with registered milling tools.
-Both produce reviewable path proposals, not controller NC code. The native
-validation workflow checks representative STEP inputs and is being tightened
-to require complete hole coverage. Neither command provides a complete machine,
-vise, clamp, holder, spindle or machine-envelope collision certificate.
+Both produce reviewable path proposals, not controller NC code.
+
+The pinned native CI fixture currently verifies 8/8 hole-segment coverage
+(8 operations, 665 moves) and, separately, 2 slot/pocket regions (2 operations,
+315 moves and 12 generated tool stages). The hole report distinguishes an
+error-free validation from a warning-free validation; the fixture currently
+surfaces five non-blocking missing-plunge warnings for engineer review. The
+pocket fixture reports successful geometric safety validation, but neither
+preview has a complete machine, vise, clamp, holder, spindle or machine-envelope
+collision certificate.
 
 ## Current implementation status
 
@@ -105,8 +111,9 @@ vise, clamp, holder, spindle or machine-envelope collision certificate.
 - [x] Hole geometry handoff to review-only tool candidate selection
 - [x] Native neutral hole-toolpath preview CLI wired to the upstream tool library and automatic hole workflow
 - [x] Native slot/pocket region-builder and automatic milling-toolpath preview command wired to recognized STEP topology
-- [ ] Enforce full 8/8 coverage in the native hole-toolpath CI fixture and test more part geometries
-- [ ] Validate slot/pocket region generation and clearing output on representative STEP parts
+- [x] Enforce full 8/8 hole-segment coverage in the pinned native STEP CI fixture
+- [x] Validate slot/pocket region generation and clearing output on the pinned native STEP fixture
+- [ ] Expand hole and slot/pocket preview tests across more independent STEP geometries and tool libraries
 - [ ] Calibrated feature confidence and expanded drawing provenance policy
 - [ ] Tool/holder collision and reach analysis
 - [ ] Setup, fixture and operation planning
