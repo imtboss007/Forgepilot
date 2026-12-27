@@ -51,6 +51,8 @@ jobs:
         run: cmake --build build-native --target forgepilot-step-recognize --parallel 4
       - name: Build neutral hole-toolpath preview executable
         run: cmake --build build-native --target forgepilot-holepaths --parallel 4
+      - name: Build neutral slot and pocket preview executable
+        run: cmake --build build-native --target forgepilot-pocketpaths --parallel 4
       - name: Check CLI usage and exit contract
         run: |
           set +e
@@ -63,6 +65,11 @@ jobs:
           hole_code=$?
           set -e
           test "$hole_code" -eq 64
+          set +e
+          ./build-native/native/forgepilot-pocketpaths
+          pocket_code=$?
+          set -e
+          test "$pocket_code" -eq 64
       - name: Run STEP recognition on upstream multi-feature test part
         run: |
           sample="$(find "$RUNNER_TEMP/forgepilot-dependencies" -type f -name cam_feature_test.stp -print -quit)"
@@ -76,6 +83,16 @@ jobs:
           ./build-native/native/forgepilot-holepaths "$sample" examples/ci_example_tool_library.oaptl build-native/holepaths_preview.json
           jq '{status, recognized_hole_segments, ready_hole_inputs, operation_count, move_count, coverage, validation, production_safety_evidence, nc_generated, collision_validation}' build-native/holepaths_preview.json
           jq -e '.status == "preview_generated" and .recognized_hole_segments == 8 and .ready_hole_inputs == 8 and .operation_count > 0 and .move_count > 0 and .coverage.audited == true and .coverage.complete == true and .coverage.covered_hole_segments == 8 and .coverage.uncovered_count == 0 and .coverage.blocking_issue_count == 0 and .validation.ok == true and .nc_generated == false and .collision_validation == "not_performed" and .production_safety_evidence.complete == false' build-native/holepaths_preview.json
+      - name: Generate neutral slot and pocket toolpath preview from upstream STEP sample
+        run: |
+          sample="$(find "$RUNNER_TEMP/forgepilot-dependencies" -type f -name cam_feature_test.stp -print -quit)"
+          set +e
+          ./build-native/native/forgepilot-pocketpaths "$sample" examples/ci_example_tool_library.oaptl build-native/pocketpaths_preview.json
+          pocket_code=$?
+          set -e
+          test "$pocket_code" -eq 0 -o "$pocket_code" -eq 3
+          jq '{status, recognized_pocket_source_count, built_region_count, skipped_region_count, operation_count, move_count, candidate_tool_count, generated_stage_count, validation, geometry_safety_validation, automatic_planner}' build-native/pocketpaths_preview.json
+          jq -e '.recognized_pocket_source_count > 0 and .built_region_count > 0 and .nc_generated == false and .machine_fixture_collision_validation == "not_performed"' build-native/pocketpaths_preview.json
       - name: Upload CMake and compiler logs
         if: always()
         uses: actions/upload-artifact@v4
@@ -87,4 +104,5 @@ jobs:
             build-native/build.ninja
             build-native/cam_feature_recognition.json
             build-native/holepaths_preview.json
+            build-native/pocketpaths_preview.json
           if-no-files-found: ignore
