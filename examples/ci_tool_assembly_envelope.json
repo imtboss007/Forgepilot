@@ -3,6 +3,8 @@
   "assembly_name": "CI measured tool assembly",
   "gauge_length_mm": 100.0,
   "revision": "ci-synthetic-rev-1",
+  "tool_number": 1,
+  "tool_id": "demo-drill-6",
   "units": "mm",
   "coordinate_frame": "tool_gauge_plane",
   "coordinate_convention": "gauge_plane_origin_negative_z_toward_workpiece",

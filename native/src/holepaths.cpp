@@ -120,6 +120,12 @@ QJsonObject operationJson(
     }
 
     const auto& tool = operation.tool;
+    gp_Vec inwardAxis(operation.entry, operation.bottom);
+    const double inwardLength = inwardAxis.Magnitude();
+    if (!std::isfinite(inwardLength) || inwardLength <= 1.0e-7) {
+        throw std::runtime_error("Cannot export tool axis for operation with invalid entry/bottom points");
+    }
+    inwardAxis.Normalize();
     QJsonObject result{
         {QStringLiteral("operation_id"),
          QString::fromStdString(operation.operationId)},
@@ -136,6 +142,10 @@ QJsonObject operationJson(
         {QStringLiteral("tool_id"), QString::fromStdString(tool.toolId)},
         {QStringLiteral("tool_name"), QString::fromStdString(tool.toolName)},
         {QStringLiteral("tool_diameter_mm"), tool.diameter},
+        {QStringLiteral("coordinate_frame"), QStringLiteral("step_model_world")},
+        {QStringLiteral("path_point_reference"), QStringLiteral("cutter_end_reference_point")},
+        {QStringLiteral("tool_axis_inward_step_world"), QJsonArray{
+            inwardAxis.X(), inwardAxis.Y(), inwardAxis.Z()}},
         {QStringLiteral("entry_mm"), pointJson(operation.entry)},
         {QStringLiteral("bottom_mm"), pointJson(operation.bottom)},
         {QStringLiteral("move_count"), static_cast<int>(moves.size())},
@@ -251,6 +261,11 @@ int main(int argc, char** argv)
         {QStringLiteral("collision_validation"),
          QStringLiteral("not_performed")},
         {QStringLiteral("requires_engineer_review"), true},
+        {QStringLiteral("coordinate_frame"), QStringLiteral("step_model_world")},
+        {QStringLiteral("path_point_reference"), QStringLiteral("cutter_end_reference_point")},
+        {QStringLiteral("step_to_machine_transform_applied"), false},
+        {QStringLiteral("upstream_engine"), QStringLiteral("OpenAutoPath")},
+        {QStringLiteral("upstream_revision"), QStringLiteral("778ef2b19cf268fffcd8121e57930c05a3b28331")},
     };
 
     try {

@@ -51,6 +51,8 @@ class ToolAssemblyEnvelope:
     segments: tuple[AxialCylinderEnvelope, ...]
     revision: str
     coordinate_convention: str = "gauge_plane_origin_negative_z_toward_workpiece"
+    tool_number: int | None = None
+    tool_id: str | None = None
 
     def __post_init__(self) -> None:
         if not self.assembly_name.strip() or not self.revision.strip():
@@ -66,6 +68,12 @@ class ToolAssemblyEnvelope:
         names = [segment.component for segment in self.segments]
         if len(names) != len(set(names)):
             raise ValueError("Envelope component names must be unique")
+        if (self.tool_number is None) != (self.tool_id is None):
+            raise ValueError("Tool number and tool id must be supplied together")
+        if self.tool_number is not None and self.tool_number < 1:
+            raise ValueError("Tool number must be positive")
+        if self.tool_id is not None and not self.tool_id.strip():
+            raise ValueError("Tool id must not be empty")
 
     @property
     def maximum_radius_mm(self) -> float:
@@ -75,11 +83,18 @@ class ToolAssemblyEnvelope:
     def minimum_z_mm(self) -> float:
         return min(segment.z_min_mm for segment in self.segments)
 
+    @property
+    def cutter_tip_z_mm(self) -> float:
+        cutters = [segment.z_min_mm for segment in self.segments if segment.role == "cutter"]
+        if not cutters:
+            raise ValueError("A cutter envelope is required to derive the cutting-end reference")
+        return min(cutters)
+
     def to_native_payload(self) -> dict[str, object]:
         """Return the versioned JSON contract consumed by the native OCCT bridge."""
         geometry_type = "coaxial_cylinder_envelope"
         accuracy_class = "declared_envelope_only_not_exact_component_cad"
-        return {
+        payload: dict[str, object] = {
             "schema_version": 1,
             "assembly_name": self.assembly_name,
             "gauge_length_mm": self.gauge_length_mm,
@@ -103,3 +118,7 @@ class ToolAssemblyEnvelope:
                 for segment in self.segments
             ],
         }
+        if self.tool_number is not None and self.tool_id is not None:
+            payload["tool_number"] = self.tool_number
+            payload["tool_id"] = self.tool_id
+        return payload

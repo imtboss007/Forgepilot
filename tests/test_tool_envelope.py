@@ -29,6 +29,7 @@ def test_tool_assembly_envelope_accepts_explicit_segments():
     )
     assert envelope.maximum_radius_mm == 25.0
     assert envelope.minimum_z_mm == -100.0
+    assert envelope.cutter_tip_z_mm == -100.0
 
 
 @pytest.mark.parametrize(
@@ -66,6 +67,15 @@ def test_envelope_rejects_duplicate_component_names():
         )
 
 
+def test_tool_identity_is_all_or_nothing():
+    with pytest.raises(ValueError):
+        ToolAssemblyEnvelope("assembly", 100, (segment(),), "rev-A", tool_number=1)
+    with pytest.raises(ValueError):
+        ToolAssemblyEnvelope("assembly", 100, (segment(),), "rev-A", tool_id="T1")
+    with pytest.raises(ValueError):
+        ToolAssemblyEnvelope("assembly", 100, (segment(),), "rev-A", tool_number=0, tool_id="T1")
+
+
 def test_native_payload_matches_the_versioned_bridge_contract():
     envelope = ToolAssemblyEnvelope(
         "CI measured tool assembly",
@@ -96,9 +106,13 @@ def test_native_payload_matches_the_versioned_bridge_contract():
             ),
         ),
         "ci-synthetic-rev-1",
+        tool_number=1,
+        tool_id="demo-drill-6",
     )
     payload = envelope.to_native_payload()
     assert payload["schema_version"] == 1
+    assert payload["tool_number"] == 1
+    assert payload["tool_id"] == "demo-drill-6"
     assert payload["units"] == "mm"
     assert payload["coordinate_frame"] == "tool_gauge_plane"
     assert payload["geometry_type"] == "coaxial_cylinder_envelope"

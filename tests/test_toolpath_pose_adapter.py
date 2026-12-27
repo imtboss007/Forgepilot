@@ -1,0 +1,125 @@
+import pytest
+
+from forgepilot.cam.pose_adapter import build_pose_bundle
+
+
+def _envelope(tool_number=1, tool_id="demo-drill-6"):
+    return {
+        "schema_version": 1,
+        "units": "mm",
+        "coordinate_frame": "tool_gauge_plane",
+        "coordinate_convention": "gauge_plane_origin_negative_z_toward_workpiece",
+        "assembly_name": "measured CI assembly",
+        "revision": "fixture-r1",
+        "tool_number": tool_number,
+        "tool_id": tool_id,
+        "segments": [
+            {"role": "cutter", "z_min_mm": -100.0, "z_max_mm": -75.0},
+            {"role": "shank", "z_min_mm": -75.0, "z_max_mm": -60.0},
+            {"role": "holder", "z_min_mm": -60.0, "z_max_mm": -10.0},
+        ],
+    }
+
+
+def _operation(tool_number=1, tool_id="demo-drill-6"):
+    return {
+        "operation_id": "HOLE_T1_1",
+        "tool_number": tool_number,
+        "tool_id": tool_id,
+        "entry_mm": [0.0, 0.0, 0.0],
+        "bottom_mm": [0.0, 0.0, -20.0],
+        "tool_axis_inward_step_world": [0.0, 0.0, -1.0],
+        "moves": [
+            {"from_mm": [0.0, 0.0, 0.0], "to_mm": [0.0, 0.0, -5.0]},
+            {"from_mm": [0.0, 0.0, -5.0], "to_mm": [0.0, 0.0, -10.0]},
+        ],
+    }
+
+
+def _preview(operations):
+    return {
+        "status": "preview_generated",
+        "nc_generated": False,
+        "coordinate_frame": "step_model_world",
+        "path_point_reference": "cutter_end_reference_point",
+        "operations": operations,
+    }
+
+
+IDENTITY = ((1.0, 0.0, 0.0), (0.0, 1.0, 0.0), (0.0, 0.0, 1.0))
+
+
+def test_exports_tool_tip_path_as_gauge_plane_poses():
+    result = build_pose_bundle(
+        _preview([_operation()]), _envelope(), IDENTITY, (0.0, 0.0, 0.0), "identity.csv"
+    )
+    assert result["matched_operation_count"] == 1
+    path = result["paths"][0]
+    assert path["coordinate_frame"] == "machine_frame"
+    assert path["pose_reference"] == "tool_gauge_plane"
+    assert path["rotation_work_to_machine"] == pytest.approx(
+        [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0]
+    )
+    assert path["waypoints_machine_mm"] == pytest.approx(
+        [[0.0, 0.0, 100.0], [0.0, 0.0, 95.0], [0.0, 0.0, 90.0]]
+    )
+
+
+def test_applies_step_to_machine_transform_and_rotates_tool_axis():
+    operation = _operation()
+    operation["entry_mm"] = [0.0, 0.0, 0.0]
+    operation["bottom_mm"] = [-20.0, 0.0, 0.0]
+    operation["tool_axis_inward_step_world"] = [-1.0, 0.0, 0.0]
+    operation["moves"] = [
+        {"from_mm": [0.0, 0.0, 0.0], "to_mm": [-10.0, 0.0, 0.0]}
+    ]
+    rotation = ((0.0, -1.0, 0.0), (1.0, 0.0, 0.0), (0.0, 0.0, 1.0))
+    result = build_pose_bundle(
+        _preview([operation]), _envelope(), rotation, (10.0, 20.0, 30.0), "step-to-machine.csv"
+    )
+    path = result["paths"][0]
+    # Local +Z of the tool frame maps to machine +Y.
+    assert [path["rotation_work_to_machine"][i] for i in (2, 5, 8)] == pytest.approx(
+        [0.0, 1.0, 0.0]
+    )
+    assert path["waypoints_machine_mm"] == pytest.approx(
+        [[10.0, 120.0, 30.0], [10.0, 110.0, 30.0]]
+    )
+
+
+def test_other_tool_operations_are_explicitly_excluded():
+    operation = _operation(tool_number=2, tool_id="demo-drill-8")
+    with pytest.raises(ValueError, match="No hole operations matched"):
+        build_pose_bundle(
+            _preview([operation]), _envelope(), IDENTITY, (0.0, 0.0, 0.0), "identity.csv"
+        )
+
+
+def test_discontinuous_move_sequence_is_rejected():
+    operation = _operation()
+    operation["moves"][1]["from_mm"] = [1.0, 0.0, 0.0]
+    with pytest.raises(ValueError, match="discontinuous"):
+        build_pose_bundle(
+            _preview([operation]), _envelope(), IDENTITY, (0.0, 0.0, 0.0), "identity.csv"
+        )
+
+
+def test_unknown_preview_coordinate_semantics_are_rejected():
+    preview = _preview([_operation()])
+    preview["coordinate_frame"] = "unknown"
+    with pytest.raises(ValueError, match="step_model_world"):
+        build_pose_bundle(preview, _envelope(), IDENTITY, (0.0, 0.0, 0.0), "identity.csv")
+
+
+def test_unknown_path_point_reference_is_rejected():
+    preview = _preview([_operation()])
+    preview["path_point_reference"] = "undefined"
+    with pytest.raises(ValueError, match="cutter-end reference"):
+        build_pose_bundle(preview, _envelope(), IDENTITY, (0.0, 0.0, 0.0), "identity.csv")
+
+
+def test_no_tool_identity_cannot_be_inferred():
+    envelope = _envelope()
+    envelope.pop("tool_id")
+    with pytest.raises(ValueError, match="tool_id"):
+        build_pose_bundle(_preview([_operation()]), envelope, IDENTITY, (0.0, 0.0, 0.0), "identity.csv")
