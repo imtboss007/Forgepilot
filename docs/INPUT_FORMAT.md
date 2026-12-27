@@ -83,16 +83,36 @@ The native solid checker compares a stock STEP model against one or more fixture
 STEP models, then checks fixture-to-fixture pairs. Each file may contain multiple
 closed solids. Open shells and invalid solids are rejected.
 
-All source STEP files must be exported in **millimetres** and positioned in the
-same machine coordinate frame before calling the command. No WCS transform,
-offset, rotation, or guessed alignment is applied by this checker.
+All STEP geometry and transform translations must be in **millimetres**.
+Each model may remain in its own local STEP frame when a measured local-to-machine
+transform is supplied. A transform is a row-major 3x4 rigid matrix:
+
+~~~text
+r00, r01, r02, tx
+r10, r11, r12, ty
+r20, r21, r22, tz
+~~~
+
+The 3x3 part must be orthonormal and right-handed (determinant +1); scale,
+reflection and shear are rejected. Translation values are millimetres. Store
+the 12 numbers in a CSV or whitespace-separated file. The checker never
+estimates a transform from geometry.
 
 Build and run:
 
 ~~~bash
 cmake --build build-native --target forgepilot-solid-check
-forgepilot-solid-check stock-machine-frame.step vise.step clamp-left.step clamp-right.step --clearance-mm 2.0
+forgepilot-solid-check stock.step vise.step clamp-left.step \
+  --stock-transform stock-local-to-machine.csv \
+  --fixture-transform vise.step vise-local-to-machine.csv \
+  --fixture-transform clamp-left.step clamp-local-to-machine.csv \
+  --clearance-mm 2.0
 ~~~
+
+Omit a transform option only when that STEP file is already aligned to the
+machine coordinate frame. The report records the applied matrix and its
+source file for every model. The repository's identity transform example is
+only a syntax/CI fixture, not a machine setup.
 
 The checker uses OpenCASCADE B-rep common-volume calculation to identify
 positive-volume interference and minimum solid-to-solid distance to classify

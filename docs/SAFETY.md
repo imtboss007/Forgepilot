@@ -39,9 +39,18 @@ mandatory and the report never grants machine-execution approval.
 
 The native solid checker imports closed solids through the pinned OpenAutoPath
 STEP/XCAF pipeline, then uses OpenCASCADE B-rep common-volume and minimum-distance
-operations for fixed stock/fixture and fixture/fixture pairs. It requires the
-operator to provide STEP files already aligned in one machine coordinate frame
-and exported in millimetres. The command does not infer or transform datums.
+operations for fixed stock/fixture and fixture/fixture pairs. Each STEP file
+must use millimetres. Operators may supply a measured local-to-machine rigid
+transform as a 3x4 matrix; the rotation must be orthonormal and right-handed.
+Scale, shear and reflection are rejected. Omitted transforms mean the operator
+asserts that the STEP file is already machine-frame aligned. ForgePilot does
+not infer datums or estimate alignment.
+
+The supplied transform and its source file are preserved in the result report.
+The transform is applied to a copied B-rep before comparison; it does not
+change the original STEP input. Incorrect but mathematically valid offsets can
+still produce misleading results, so datum provenance and setup measurements
+must be checked by the operator.
 
 This check is static. It does not sweep cutters or holders, model clamp motion,
 check machine-body geometry or kinematics, or simulate material removal.

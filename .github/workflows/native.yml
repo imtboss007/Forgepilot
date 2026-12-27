@@ -97,9 +97,9 @@ jobs:
         run: |
           sample="$(find "$RUNNER_TEMP/forgepilot-dependencies" -type f -name cam_feature_test.stp -print -quit)"
           test -n "$sample"
-          ./build-native/native/forgepilot-solid-check "$sample" "$sample" --clearance-mm 1.0 > build-native/solid_check_smoke.json
-          jq '{status, units, coordinate_frame, stock, fixtures, checks, exact_static_brep_checks_performed, collision_certificate, nc_generated}' build-native/solid_check_smoke.json
-          jq -e '.status == "blocked_for_review" and .exact_static_brep_checks_performed == true and .collision_certificate == false and .nc_generated == false and (.checks | length) > 0 and ([.checks[] | select(.relation == "interference")] | length) > 0' build-native/solid_check_smoke.json
+          ./build-native/native/forgepilot-solid-check "$sample" "$sample" --stock-transform examples/ci_identity_machine_transform.csv --fixture-transform "$sample" examples/ci_identity_machine_transform.csv --clearance-mm 1.0 > build-native/solid_check_smoke.json
+          jq '{status, coordinate_frame, stock, fixtures, checks, exact_static_brep_checks_performed, collision_certificate, nc_generated}' build-native/solid_check_smoke.json
+          jq -e '.status == "blocked_for_review" and .stock.local_to_machine_transform.applied == true and .fixtures[0].local_to_machine_transform.applied == true and .exact_static_brep_checks_performed == true and .collision_certificate == false and .nc_generated == false and (.checks | length) > 0 and ([.checks[] | select(.relation == "interference")] | length) > 0' build-native/solid_check_smoke.json
       - name: Generate neutral hole toolpath preview using synthetic CI tool library
         run: |
           sample="$(find "$RUNNER_TEMP/forgepilot-dependencies" -type f -name cam_feature_test.stp -print -quit)"
