@@ -1,0 +1,25 @@
+{
+  "schema_version": 1,
+  "units": "mm",
+  "report_type": "toolpath_gauge_plane_pose_bundle",
+  "paths": [
+    {
+      "path_id": "ci-operation-1",
+      "source": "synthetic CI machine-frame gauge-plane fixture",
+      "coordinate_frame": "machine_frame",
+      "pose_reference": "tool_gauge_plane",
+      "orientation_mode": "fixed",
+      "rotation_work_to_machine": [1,0,0, 0,1,0, 0,0,1],
+      "waypoints_machine_mm": [[0,0,0],[20,0,0],[40,0,0]]
+    },
+    {
+      "path_id": "ci-operation-2",
+      "source": "synthetic CI machine-frame gauge-plane fixture",
+      "coordinate_frame": "machine_frame",
+      "pose_reference": "tool_gauge_plane",
+      "orientation_mode": "fixed",
+      "rotation_work_to_machine": [1,0,0, 0,1,0, 0,0,1],
+      "waypoints_machine_mm": [[0,0,10],[0,20,10],[0,40,10]]
+    }
+  ]
+}

@@ -16,6 +16,7 @@
 #include <iostream>
 #include <map>
 #include <sstream>
+#include <set>
 #include <stdexcept>
 #include <string>
 #include <utility>
@@ -122,26 +123,10 @@ forgepilot::native::ToolAssemblyEnvelopeSpec read_tool_specification(const std::
     return specification;
 }
 
-forgepilot::native::ToolGaugePlanePath read_pose_path(const std::string& path)
+forgepilot::native::ToolGaugePlanePath read_pose_path_object(
+    const QJsonObject& object
+)
 {
-    std::ifstream input(path, std::ios::binary);
-    if (!input) throw std::runtime_error("Cannot open toolpath pose JSON: " + path);
-    std::ostringstream contents;
-    contents << input.rdbuf();
-
-    QJsonParseError parse_error;
-    const QJsonDocument document = QJsonDocument::fromJson(
-        QByteArray::fromStdString(contents.str()), &parse_error);
-    if (parse_error.error != QJsonParseError::NoError || !document.isObject()) {
-        throw std::invalid_argument(
-            "Invalid toolpath pose JSON: " + parse_error.errorString().toStdString());
-    }
-    const QJsonObject object = document.object();
-    if (object.value(QStringLiteral("schema_version")).toInt(-1) != 1 ||
-        required_string(object, "units") != "mm") {
-        throw std::invalid_argument("Unsupported toolpath pose schema or units");
-    }
-
     forgepilot::native::ToolGaugePlanePath path_data;
     path_data.path_id = required_string(object, "path_id");
     path_data.source = required_string(object, "source");
@@ -183,6 +168,58 @@ forgepilot::native::ToolGaugePlanePath read_pose_path(const std::string& path)
         path_data.waypoints_machine_mm.push_back(coordinates);
     }
     return path_data;
+}
+
+std::vector<forgepilot::native::ToolGaugePlanePath> read_pose_paths(
+    const std::string& path
+)
+{
+    std::ifstream input(path, std::ios::binary);
+    if (!input) throw std::runtime_error("Cannot open toolpath pose JSON: " + path);
+    std::ostringstream contents;
+    contents << input.rdbuf();
+
+    QJsonParseError parse_error;
+    const QJsonDocument document = QJsonDocument::fromJson(
+        QByteArray::fromStdString(contents.str()), &parse_error);
+    if (parse_error.error != QJsonParseError::NoError || !document.isObject()) {
+        throw std::invalid_argument(
+            "Invalid toolpath pose JSON: " + parse_error.errorString().toStdString());
+    }
+    const QJsonObject object = document.object();
+    if (object.value(QStringLiteral("schema_version")).toInt(-1) != 1 ||
+        required_string(object, "units") != "mm") {
+        throw std::invalid_argument("Unsupported toolpath pose schema or units");
+    }
+
+    std::vector<forgepilot::native::ToolGaugePlanePath> result;
+    const QJsonValue paths_value = object.value(QStringLiteral("paths"));
+    if (paths_value.isUndefined()) {
+        result.push_back(read_pose_path_object(object));
+    } else {
+        if (!paths_value.isArray() || paths_value.toArray().isEmpty()) {
+            throw std::invalid_argument("Pose bundle paths must be a non-empty JSON array");
+        }
+        const QJsonArray paths = paths_value.toArray();
+        result.reserve(static_cast<std::size_t>(paths.size()));
+        for (const QJsonValue& value : paths) {
+            if (!value.isObject()) {
+                throw std::invalid_argument("Each pose bundle path must be a JSON object");
+            }
+            result.push_back(read_pose_path_object(value.toObject()));
+        }
+    }
+
+    std::set<std::string> path_ids;
+    for (const auto& item : result) {
+        if (!path_ids.insert(item.path_id).second) {
+            throw std::invalid_argument("Pose bundle path_id values must be unique");
+        }
+    }
+    if (result.empty()) {
+        throw std::invalid_argument("At least one toolpath pose is required");
+    }
+    return result;
 }
 
 double parse_clearance(const std::string& text)
@@ -292,11 +329,11 @@ QJsonObject make_report(
 void print_usage(const char* executable)
 {
     std::cerr << "Usage: " << executable
-              << " <tool-envelope.json> <toolpath-gauge-poses.json> <clearance-mm>"
+              << " <tool-envelope.json> <toolpath-gauge-poses.json|pose-bundle.json> <clearance-mm>"
               << " <obstacle.step> [obstacle.step ...]"
               << " [--obstacle-transform <obstacle.step> <local-to-machine-3x4.csv>]"
               << " [--report <report.json>]\n"
-              << "Pose JSON must contain machine-frame tool gauge-plane waypoints and one fixed orientation.\n"
+              << "Pose JSON may contain one machine-frame gauge-plane path or a paths[] bundle.\n"
               << "The sweep is a conservative cylindrical superset; it is not exact swept CAD.\n";
 }
 }  // namespace
@@ -350,7 +387,7 @@ int main(int argc, char** argv)
 
         const auto specification = read_tool_specification(envelope_path);
         const auto geometry = forgepilot::native::build_tool_assembly_geometry(specification);
-        const auto path = read_pose_path(pose_path);
+        const auto paths = read_pose_paths(pose_path);
 
         std::vector<forgepilot::native::NamedSolidObstacle> obstacles;
         obstacles.reserve(obstacle_paths.size());
@@ -367,10 +404,39 @@ int main(int argc, char** argv)
             }
         }
 
-        const auto clearance = forgepilot::native::check_tool_assembly_swept_clearance(
-            geometry, path, obstacles, required_clearance_mm);
-        const QByteArray output = QJsonDocument(make_report(
-            clearance, path, pose_path, required_clearance_mm, obstacles))
+        QJsonArray path_reports;
+        bool all_paths_clear = true;
+        for (const auto& path_data : paths) {
+            const auto clearance = forgepilot::native::check_tool_assembly_swept_clearance(
+                geometry, path_data, obstacles, required_clearance_mm);
+            all_paths_clear = all_paths_clear && clearance.all_pairs_clear;
+            path_reports.append(make_report(
+                clearance, path_data, pose_path, required_clearance_mm, obstacles));
+        }
+
+        QJsonObject rendered_report;
+        if (path_reports.size() == 1) {
+            rendered_report = path_reports[0].toObject();
+        } else {
+            rendered_report.insert(QStringLiteral("product"), QStringLiteral("ForgePilot"));
+            rendered_report.insert(QStringLiteral("report_type"),
+                                   QStringLiteral("swept_tool_assembly_clearance_bundle"));
+            rendered_report.insert(QStringLiteral("status"), all_paths_clear
+                ? QStringLiteral("swept_clearance_passed")
+                : QStringLiteral("swept_clearance_blocked"));
+            rendered_report.insert(QStringLiteral("schema_version"), 1);
+            rendered_report.insert(QStringLiteral("units"), QStringLiteral("mm"));
+            rendered_report.insert(QStringLiteral("path_count"), path_reports.size());
+            rendered_report.insert(QStringLiteral("paths"), path_reports);
+            rendered_report.insert(QStringLiteral("all_paths_clear"), all_paths_clear);
+            rendered_report.insert(QStringLiteral("collision_certificate"), false);
+            rendered_report.insert(QStringLiteral("nc_generated"), false);
+            rendered_report.insert(QStringLiteral("safety_note"), QStringLiteral(
+                "Each operation is checked independently using a conservative fixed-orientation "
+                "cylindrical sweep. A bundle pass is not a collision certificate, machine safety "
+                "approval or authorization to generate/run NC."));
+        }
+        const QByteArray output = QJsonDocument(rendered_report)
                                       .toJson(QJsonDocument::Indented);
         if (!report_path.empty()) {
             std::ofstream report(report_path, std::ios::binary);
