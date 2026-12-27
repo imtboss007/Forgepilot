@@ -287,7 +287,25 @@ int main(int argc, char** argv)
                       diagnosticsJson(batch.diagnostics));
         report.insert(QStringLiteral("machining_diagnostics"),
                       diagnosticsJson(machining.diagnostics));
+        QJsonArray coverageBlockingIssues;
+        for (const auto& issue : batch.coverage.blockingIssues) {
+            coverageBlockingIssues.append(QJsonObject{
+                {QStringLiteral("source_hole_index"), issue.sourceHoleIndex},
+                {QStringLiteral("code"), static_cast<int>(issue.code)},
+                {QStringLiteral("message"), QString::fromStdString(issue.message)},
+            });
+        }
+        QJsonArray coverageWarningIssues;
+        for (const auto& issue : batch.coverage.warningIssues) {
+            coverageWarningIssues.append(QJsonObject{
+                {QStringLiteral("source_hole_index"), issue.sourceHoleIndex},
+                {QStringLiteral("code"), static_cast<int>(issue.code)},
+                {QStringLiteral("message"), QString::fromStdString(issue.message)},
+            });
+        }
         report.insert(QStringLiteral("coverage"), QJsonObject{
+            {QStringLiteral("blocking_issues"), coverageBlockingIssues},
+            {QStringLiteral("warning_issues"), coverageWarningIssues},
             {QStringLiteral("audited"), batch.coverage.audited},
             {QStringLiteral("complete"), coverageComplete},
             {QStringLiteral("input_hole_segments"),
