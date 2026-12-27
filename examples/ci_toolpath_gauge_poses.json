@@ -1,0 +1,19 @@
+{
+  "schema_version": 1,
+  "units": "mm",
+  "path_id": "ci-linear-gauge-path",
+  "source": "synthetic CI machine-frame gauge-plane pose fixture",
+  "coordinate_frame": "machine_frame",
+  "pose_reference": "tool_gauge_plane",
+  "orientation_mode": "fixed",
+  "rotation_work_to_machine": [
+    1.0, 0.0, 0.0,
+    0.0, 1.0, 0.0,
+    0.0, 0.0, 1.0
+  ],
+  "waypoints_machine_mm": [
+    [0.0, 0.0, 0.0],
+    [20.0, 0.0, 0.0],
+    [40.0, 0.0, 0.0]
+  ]
+}
