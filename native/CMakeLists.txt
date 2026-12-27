@@ -2,6 +2,7 @@ add_library(forgepilot_openautopath_bridge STATIC
     src/step_recognition.cpp
     src/solid_collision.cpp
     src/tool_assembly_geometry.cpp
+    src/tool_assembly_clearance.cpp
 )
 add_library(ForgePilot::OpenAutoPathBridge ALIAS forgepilot_openautopath_bridge)
 
@@ -79,5 +80,13 @@ add_executable(forgepilot-tool-assembly-tests
 )
 target_compile_features(forgepilot-tool-assembly-tests PRIVATE cxx_std_20)
 target_link_libraries(forgepilot-tool-assembly-tests
+    PRIVATE ForgePilot::OpenAutoPathBridge
+)
+
+add_executable(forgepilot-tool-clearance-tests
+    tests/tool_assembly_clearance_tests.cpp
+)
+target_compile_features(forgepilot-tool-clearance-tests PRIVATE cxx_std_20)
+target_link_libraries(forgepilot-tool-clearance-tests
     PRIVATE ForgePilot::OpenAutoPathBridge
 )

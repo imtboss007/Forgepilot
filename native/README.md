@@ -73,6 +73,14 @@ The bridge creates one independent TopoDS_Solid per supplied segment using BRepP
 
 The synthetic example under examples/ is CI-only and is not a production tool assembly.
 
+## Static tool assembly clearance
+
+The native clearance API checks the declared **non-cutting** tool components (shank, holder and any supported spindle envelope) against supplied static stock, fixture or clamp solids. The operator supplies a rigid transform from the tool gauge-plane frame into the same machine frame used by the obstacle solids, plus a required minimum clearance in millimetres. Results retain component and obstacle identities, minimum distance, overlap volume and relation (interference, touching, clearance shortfall or separated).
+
+Cutter components are intentionally excluded because cutter/workpiece contact can be the intended cutting engagement; this check must not misclassify that contact as a holder collision. A missing non-cutting component or obstacle is an error, not a clear result. This stage checks static poses only: it does not sweep along toolpaths, model a machine's moving axes, infer setup alignment, or certify safety. Cylindrical envelope accuracy limitations still apply.
+
+The native API is `check_tool_assembly_clearance` in `forgepilot/tool_assembly_clearance.hpp`. Its geometry tests cover holder interference, gauge-to-machine translation, clearance shortfall, cutter exclusion and separated components. A command-line scene adapter and end-to-end STEP fixture are a follow-on integration task; the API is not yet exposed as a production CLI.
+
 ## Build
 
 The native backend is optional. Python installation and Python CI do not fetch or compile OCCT/Qt dependencies.
