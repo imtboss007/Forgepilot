@@ -78,3 +78,19 @@ The current Python preflight scans only a small set of text words and declared s
 ## Incident and audit trace
 
 Every future planning result should record source file hashes, machine profile revision, tool/holder revisions, stock and fixture definition, algorithm version, warnings, operator decisions and validation evidence.
+
+
+## Explicit tool assembly envelope data contract
+
+ForgePilot now accepts typed, operator-supplied coaxial cylinder envelope segments
+for cutter, shank, holder and spindle components. Every segment requires a
+positive radius, axial limits relative to the gauge plane, a component identity
+and a geometry source/revision. Negative Z points from the gauge plane toward
+the workpiece. No radius or axial dimension is inferred from a tool or holder
+name.
+
+This is an input contract only. These cylinders are not imported CAD solids,
+are not yet compared against fixtures or machine geometry, and are not swept
+along motion. A valid envelope record does not establish reach or collision
+clearance. The next native integration must consume verified assembly geometry
+and preserve this limitation until pose and swept-volume tests exist.

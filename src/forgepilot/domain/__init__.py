@@ -9,9 +9,11 @@ from .models import (
     Stock,
     ToolAssembly,
 )
+from .tool_envelope import AxialCylinderEnvelope, ToolAssemblyEnvelope
 from .workholding import AxisAlignedEnvelope, WorkCoordinateSystem, WorkholdingSetup
 
 __all__ = [
+    "AxialCylinderEnvelope",
     "AxisAlignedEnvelope",
     "AxisLimits",
     "CuttingTool",
@@ -20,6 +22,7 @@ __all__ = [
     "MachineProfile",
     "Stock",
     "ToolAssembly",
+    "ToolAssemblyEnvelope",
     "WorkCoordinateSystem",
     "WorkholdingSetup",
 ]
