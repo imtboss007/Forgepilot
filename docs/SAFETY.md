@@ -23,6 +23,18 @@ ForgePilot is manufacturing engineering software. Incorrect output can damage eq
 - Postprocessor: exact controller dialect, offsets, canned cycles, arcs, tool changes and machine-specific conventions.
 - Release: qualified review, controlled prove-out, single-block/dry-run procedures and shop sign-off.
 
+## Native geometry and toolpath preview limitation
+
+The optional native OpenAutoPath bridge can import STEP geometry, recognize hole
+and three-axis slot/pocket/profile topology, build normalized slot/pocket
+regions, and produce neutral hole or pocket toolpath proposals. The upstream
+geometric validation is not a full shop-floor collision certificate. Current
+preview commands do not have a complete machine and fixture scene: vise/clamps,
+holder and shank geometry, spindle head, machine envelope, actual controller
+limits and controller-specific postprocessing are not fully validated. A
+geometric path preview or successful CI run must never be interpreted as
+permission to execute on a CNC machine. NC generation remains disabled.
+
 ## NC preflight limitation
 
 The current Python preflight scans only a small set of text words and declared spindle/feed/tool limits. It is not a G-code interpreter, controller emulator, backplotter, kinematic simulator or collision checker. A clean report is not a safety certificate. Unsupported syntax must be reviewed by a qualified person.
