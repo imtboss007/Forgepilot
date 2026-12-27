@@ -138,7 +138,7 @@ jobs:
             examples/ci_identity_machine_transform.csv \
             1.0 "$sample" > build-native/tool_clearance_smoke.json
           jq '{status, assembly_name, assembly_revision, checked_component_count, checked_obstacle_count, skipped_cutter_component_count, checks, all_non_cutting_components_clear, collision_certificate, nc_generated}' build-native/tool_clearance_smoke.json
-          jq -e '.report_type == "static_tool_assembly_clearance" and (.status == "static_clearance_passed" or .status == "static_clearance_blocked") and .checked_component_count == 2 and .checked_obstacle_count == 1 and .skipped_cutter_component_count == 1 and (.checks | length) == 2 and ([.checks[] | select(.relation == "interference" or .relation == "touching" or .relation == "clearance_shortfall" or .relation == "separated")] | length) == 2 and .all_non_cutting_components_clear == (.status == "static_clearance_passed") and .collision_certificate == false and .nc_generated == false' build-native/tool_clearance_smoke.json
+          jq -e '.report_type == "static_tool_assembly_clearance" and .status == "static_clearance_passed" and .checked_component_count == 2 and .checked_obstacle_count == 1 and .skipped_cutter_component_count == 1 and (.checks | length) == 2 and .checks[0].relation == "separated" and .checks[1].relation == "separated" and .all_non_cutting_components_clear == true and .collision_certificate == false and .nc_generated == false' build-native/tool_clearance_smoke.json
       - name: Generate neutral hole toolpath preview using synthetic CI tool library
         run: |
           set -euo pipefail
