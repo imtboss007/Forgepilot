@@ -62,8 +62,15 @@ def test_exports_tool_tip_path_as_gauge_plane_poses():
     assert path["rotation_work_to_machine"] == pytest.approx(
         [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0]
     )
-    assert path["waypoints_machine_mm"] == pytest.approx(
-        [[0.0, 0.0, 100.0], [0.0, 0.0, 95.0], [0.0, 0.0, 90.0]]
+    expected_waypoints = [
+        [0.0, 0.0, 100.0],
+        [0.0, 0.0, 95.0],
+        [0.0, 0.0, 90.0],
+    ]
+    assert len(path["waypoints_machine_mm"]) == len(expected_waypoints)
+    assert all(
+        actual == pytest.approx(expected)
+        for actual, expected in zip(path["waypoints_machine_mm"], expected_waypoints, strict=True)
     )
 
 
@@ -84,8 +91,11 @@ def test_applies_step_to_machine_transform_and_rotates_tool_axis():
     assert [path["rotation_work_to_machine"][i] for i in (2, 5, 8)] == pytest.approx(
         [0.0, 1.0, 0.0]
     )
-    assert path["waypoints_machine_mm"] == pytest.approx(
-        [[10.0, 120.0, 30.0], [10.0, 110.0, 30.0]]
+    expected_waypoints = [[10.0, 120.0, 30.0], [10.0, 110.0, 30.0]]
+    assert len(path["waypoints_machine_mm"]) == len(expected_waypoints)
+    assert all(
+        actual == pytest.approx(expected)
+        for actual, expected in zip(path["waypoints_machine_mm"], expected_waypoints, strict=True)
     )
 
 
