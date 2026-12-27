@@ -1,14 +1,12 @@
 #include "forgepilot/solid_collision.hpp"
 
-#include <QJsonArray>
-#include <QJsonDocument>
-#include <QJsonObject>
-
 #include <Standard_Failure.hxx>
 
 #include <cmath>
 #include <exception>
+#include <iomanip>
 #include <iostream>
+#include <sstream>
 #include <stdexcept>
 #include <string>
 #include <vector>
@@ -37,31 +35,59 @@ double parse_non_negative(const std::string& value)
     return parsed;
 }
 
-QJsonObject model_json(const forgepilot::native::ImportedSolidModel& model)
+std::string json_escape(const std::string& value)
 {
-    return {
-        {QStringLiteral("source_step"), QString::fromStdString(model.source_path)},
-        {QStringLiteral("solid_count"), static_cast<qint64>(model.solid_count)},
-    };
+    std::string escaped;
+    escaped.reserve(value.size());
+    for (const unsigned char character : value) {
+        switch (character) {
+            case '"': escaped += "\\\""; break;
+            case '\\': escaped += "\\\\"; break;
+            case '\b': escaped += "\\b"; break;
+            case '\f': escaped += "\\f"; break;
+            case '\n': escaped += "\\n"; break;
+            case '\r': escaped += "\\r"; break;
+            case '\t': escaped += "\\t"; break;
+            default:
+                if (character < 0x20) escaped += ' ';
+                else escaped += static_cast<char>(character);
+        }
+    }
+    return escaped;
 }
 
-QJsonObject check_json(
+std::string quote(const std::string& value)
+{
+    return "\"" + json_escape(value) + "\"";
+}
+
+std::string model_json(const forgepilot::native::ImportedSolidModel& model)
+{
+    std::ostringstream output;
+    output << "{\"source_step\":" << quote(model.source_path)
+           << ",\"solid_count\":" << model.solid_count << "}";
+    return output.str();
+}
+
+std::string check_json(
     const std::string& check_type,
     const std::string& first_name,
     const std::string& second_name,
     const forgepilot::native::SolidPairResult& result
 )
 {
-    return {
-        {QStringLiteral("check_type"), QString::fromStdString(check_type)},
-        {QStringLiteral("first"), QString::fromStdString(first_name)},
-        {QStringLiteral("second"), QString::fromStdString(second_name)},
-        {QStringLiteral("relation"),
-         QString::fromLatin1(forgepilot::native::solid_relation_name(result.relation))},
-        {QStringLiteral("minimum_distance_mm"), result.minimum_distance_mm},
-        {QStringLiteral("intersection_volume_mm3"), result.intersection_volume_mm3},
-        {QStringLiteral("required_clearance_mm"), result.required_clearance_mm},
-    };
+    std::ostringstream output;
+    output << std::setprecision(12)
+           << "{\"check_type\":" << quote(check_type)
+           << ",\"first\":" << quote(first_name)
+           << ",\"second\":" << quote(second_name)
+           << ",\"relation\":"
+           << quote(forgepilot::native::solid_relation_name(result.relation))
+           << ",\"minimum_distance_mm\":" << result.minimum_distance_mm
+           << ",\"intersection_volume_mm3\":" << result.intersection_volume_mm3
+           << ",\"required_clearance_mm\":" << result.required_clearance_mm
+           << "}";
+    return output.str();
 }
 
 bool is_blocking(forgepilot::native::SolidRelation relation)
@@ -107,19 +133,14 @@ int main(int argc, char** argv)
             fixtures.push_back(forgepilot::native::import_solid_step(path));
         }
 
-        QJsonArray fixture_json;
-        for (const auto& fixture : fixtures) {
-            fixture_json.append(model_json(fixture));
-        }
-
-        QJsonArray checks;
+        std::vector<std::string> checks;
         bool blocking_finding = false;
 
         for (const auto& fixture : fixtures) {
             const auto result = forgepilot::native::compare_solid_models(
                 stock, fixture, required_clearance_mm);
             blocking_finding = blocking_finding || is_blocking(result.relation);
-            checks.append(check_json(
+            checks.push_back(check_json(
                 "stock_vs_fixture",
                 stock.source_path,
                 fixture.source_path,
@@ -131,7 +152,7 @@ int main(int argc, char** argv)
                 const auto result = forgepilot::native::compare_solid_models(
                     fixtures[first], fixtures[second], required_clearance_mm);
                 blocking_finding = blocking_finding || is_blocking(result.relation);
-                checks.append(check_json(
+                checks.push_back(check_json(
                     "fixture_vs_fixture",
                     fixtures[first].source_path,
                     fixtures[second].source_path,
@@ -139,39 +160,44 @@ int main(int argc, char** argv)
             }
         }
 
-        const QJsonObject report{
-            {QStringLiteral("product"), QStringLiteral("ForgePilot")},
-            {QStringLiteral("report_type"),
-             QStringLiteral("static_step_solid_workholding_check")},
-            {QStringLiteral("status"),
-             blocking_finding
-                ? QStringLiteral("blocked_for_review")
-                : QStringLiteral("review_required")},
-            {QStringLiteral("units"), QStringLiteral("mm")},
-            {QStringLiteral("coordinate_frame"),
-             QStringLiteral("shared_machine_frame_no_transform_applied")},
-            {QStringLiteral("input_contract"),
-             QStringLiteral("All source STEP files must be exported in millimetres and the same machine coordinate frame.")},
-            {QStringLiteral("stock"), model_json(stock)},
-            {QStringLiteral("fixtures"), fixture_json},
-            {QStringLiteral("required_clearance_mm"), required_clearance_mm},
-            {QStringLiteral("checks"), checks},
-            {QStringLiteral("exact_static_brep_checks_performed"), true},
-            {QStringLiteral("requires_engineer_review"), true},
-            {QStringLiteral("collision_certificate"), false},
-            {QStringLiteral("toolpath_sweep_performed"), false},
-            {QStringLiteral("cutter_shank_holder_validation"), QStringLiteral("not_performed")},
-            {QStringLiteral("machine_kinematics_validation"), QStringLiteral("not_performed")},
-            {QStringLiteral("stock_removal_simulation"), QStringLiteral("not_performed")},
-            {QStringLiteral("nc_generated"), false},
-            {QStringLiteral("safety_note"),
-             QStringLiteral("Static stock/fixture and fixture/fixture solid checks only. A separated result is not proof that a moving cutter, shank, holder, spindle or machine body clears the setup.")},
-        };
+        std::ostringstream output;
+        output << "{\n"
+               << "  \"product\": \"ForgePilot\",\n"
+               << "  \"report_type\": \"static_step_solid_workholding_check\",\n"
+               << "  \"status\": "
+               << quote(blocking_finding ? "blocked_for_review" : "review_required") << ",\n"
+               << "  \"units\": \"mm\",\n"
+               << "  \"coordinate_frame\": \"shared_machine_frame_no_transform_applied\",\n"
+               << "  \"input_contract\": "
+               << quote("All source STEP files must be exported in millimetres and the same machine coordinate frame.") << ",\n"
+               << "  \"stock\": " << model_json(stock) << ",\n"
+               << "  \"fixtures\": [";
+        for (std::size_t index = 0; index < fixtures.size(); ++index) {
+            if (index != 0) output << ", ";
+            output << model_json(fixtures[index]);
+        }
+        output << "],\n"
+               << "  \"required_clearance_mm\": " << std::setprecision(12)
+               << required_clearance_mm << ",\n"
+               << "  \"checks\": [";
+        for (std::size_t index = 0; index < checks.size(); ++index) {
+            if (index != 0) output << ", ";
+            output << checks[index];
+        }
+        output << "],\n"
+               << "  \"exact_static_brep_checks_performed\": true,\n"
+               << "  \"requires_engineer_review\": true,\n"
+               << "  \"collision_certificate\": false,\n"
+               << "  \"toolpath_sweep_performed\": false,\n"
+               << "  \"cutter_shank_holder_validation\": \"not_performed\",\n"
+               << "  \"machine_kinematics_validation\": \"not_performed\",\n"
+               << "  \"stock_removal_simulation\": \"not_performed\",\n"
+               << "  \"nc_generated\": false,\n"
+               << "  \"safety_note\": "
+               << quote("Static stock/fixture and fixture/fixture solid checks only. A separated result is not proof that a moving cutter, shank, holder, spindle or machine body clears the setup.")
+               << "\n}\n";
 
-        const QByteArray output =
-            QJsonDocument(report).toJson(QJsonDocument::Indented);
-        std::cout.write(output.constData(), output.size());
-        std::cout << '\n';
+        std::cout << output.str();
         return 0;
     } catch (const Standard_Failure& failure) {
         const char* message = failure.GetMessageString();

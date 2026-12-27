@@ -53,9 +53,7 @@ add_executable(forgepilot-solid-check
 )
 target_compile_features(forgepilot-solid-check PRIVATE cxx_std_20)
 target_link_libraries(forgepilot-solid-check
-    PRIVATE
-        ForgePilot::OpenAutoPathBridge
-        Qt6::Core
+    PRIVATE ForgePilot::OpenAutoPathBridge
 )
 
 add_executable(forgepilot-solid-collision-tests
