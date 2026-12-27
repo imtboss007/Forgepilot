@@ -10,6 +10,39 @@
     "max_feed_mm_min": 12000,
     "supported_axes": 3
   },
+  "workholding": {
+    "setup_id": "EXAMPLE-SETUP-01",
+    "wcs": {
+      "name": "G54",
+      "origin_machine_mm": [600, 300, -60],
+      "rotation_work_to_machine": [
+        [1, 0, 0],
+        [0, 1, 0],
+        [0, 0, 1]
+      ]
+    },
+    "stock": {
+      "material": "Aluminium 6061",
+      "x_mm": 300,
+      "y_mm": 200,
+      "z_mm": 60,
+      "allowance_mm": 2
+    },
+    "stock_origin_wcs_mm": [-150, -100, -60],
+    "clearance_mm": 3,
+    "fixture_keepouts": [
+      {
+        "name": "left_clamp_envelope",
+        "minimum_machine_mm": [400, 180, -140],
+        "maximum_machine_mm": [444, 420, -100]
+      },
+      {
+        "name": "right_clamp_envelope",
+        "minimum_machine_mm": [756, 180, -140],
+        "maximum_machine_mm": [800, 420, -100]
+      }
+    ]
+  },
   "features": [
     {
       "kind": "through_hole",

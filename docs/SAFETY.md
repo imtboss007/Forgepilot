@@ -23,6 +23,18 @@ ForgePilot is manufacturing engineering software. Incorrect output can damage eq
 - Postprocessor: exact controller dialect, offsets, canned cycles, arcs, tool changes and machine-specific conventions.
 - Release: qualified review, controlled prove-out, single-block/dry-run procedures and shop sign-off.
 
+## Workholding setup validator boundary
+
+The current setup validator checks a supplied WCS transform, transforms the
+stock corners, compares the stock bounding box and fixture/clamp keep-out
+bounding boxes against declared machine travel, and flags possible box
+overlaps using a stated clearance margin. It does not load fixture solids,
+compute exact solid intersections, sweep tools or holders along toolpaths,
+model vise/clamp actuation, or simulate machine kinematics. An AABB result of
+no overlap is not proof of safe clearance. A blocked result is a conservative
+review flag, not a confirmed physical collision. Engineer review remains
+mandatory and the report never grants machine-execution approval.
+
 ## Native geometry and toolpath preview limitation
 
 The optional native OpenAutoPath bridge can import STEP geometry, recognize hole

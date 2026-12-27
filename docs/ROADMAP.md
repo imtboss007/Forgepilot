@@ -9,6 +9,7 @@
 ## Phase 1 — CAD intake and geometry truth
 - [x] STEP import using the pinned OpenAutoPath/OpenCASCADE integration.
 - [x] Preserve STEP unit count, face identity and recognized hole geometry/three-axis topology in a machine-readable report.
+- [x] Run import and three-axis recognition regression on two independent upstream STEP models (second model is not yet a second CAM toolpath fixture).
 - [ ] Drawing ingestion for PDF/DXF as a separate evidence source.
 - [ ] Preserve drawing-to-CAD coordinate/datum alignment and annotation provenance.
 - [ ] Preserve full source file identity, units, coordinate systems and model topology across all supported CAD formats.
@@ -22,15 +23,18 @@
 - Tolerance/GD&T association where drawing semantics can be reliably parsed.
 
 ## Phase 3 — shop-floor digital twin
+- [x] Typed work-coordinate transform, stock placement and fixture/clamp keep-out envelope models.
+- [x] Initial machine-travel and conservative AABB overlap checks with an explicit non-certificate boundary.
 - Machine travel, spindle, feed, power, torque and controller capabilities.
 - Tool + holder assemblies, gauge length, flute reach and collision envelopes.
-- Stock, fixtures, clamps, vise, probing and setup datums.
 - Versioned machine/tool libraries with provenance.
+- Exact solid models for machine, fixtures, clamps, vise, stock, tools and holders remain future work.
 
 ## Phase 4 — process planning
 - [x] First review-only tool candidate selector for confirmed holes, slots, pockets and profiles.
 - [x] JSON job input and CLI report for operator-confirmed feature data.
-- [ ] Setup and orientation planning.
+- [x] Optional WCS/stock/workholding JSON feeds the setup validation report.
+- [ ] Setup and orientation planning beyond a supplied, operator-defined WCS.
 - [ ] Operation sequencing and rough/semi-finish/finish strategies.
 - [ ] Expand tool selection for threads, counterbores, countersinks and chamfers with required geometry metadata.
 - [ ] Validate tool/holder reach, gauge length and machine envelope using full assembly geometry.
