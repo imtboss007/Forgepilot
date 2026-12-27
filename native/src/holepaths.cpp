@@ -326,7 +326,13 @@ int main(int argc, char** argv)
              static_cast<int>(batch.coverage.warningIssues.size())},
         });
         report.insert(QStringLiteral("validation"), QJsonObject{
+            // "ok" means no blocking errors; "clean" additionally requires
+            // zero warnings. Keep the two states explicit for downstream gates.
             {QStringLiteral("ok"), batch.validation.ok()},
+            {QStringLiteral("clean"),
+             batch.validation.ok() && batch.validation.warningCount == 0},
+            {QStringLiteral("requires_review"),
+             batch.validation.warningCount > 0 || batch.validation.errorCount > 0},
             {QStringLiteral("warning_count"), batch.validation.warningCount},
             {QStringLiteral("error_count"), batch.validation.errorCount},
             {QStringLiteral("issues"), validationIssues},
