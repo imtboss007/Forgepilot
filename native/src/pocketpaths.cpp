@@ -14,6 +14,7 @@
 #include <exception>
 #include <iostream>
 #include <string>
+#include <utility>
 #include <vector>
 
 namespace {
@@ -225,7 +226,7 @@ int main(int argc, char** argv)
                 {QStringLiteral("tool_name"),
                  QString::fromStdString(operation.tool.toolName)},
                 {QStringLiteral("tool_diameter_mm"), operation.tool.diameter},
-                {QStringLiteral("move_count"), moves.size()},
+                {QStringLiteral("move_count"), static_cast<int>(moves.size())},
                 {QStringLiteral("moves"), moves},
             });
         }
