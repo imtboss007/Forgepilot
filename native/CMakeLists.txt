@@ -3,6 +3,7 @@ add_library(forgepilot_openautopath_bridge STATIC
     src/solid_collision.cpp
     src/tool_assembly_geometry.cpp
     src/tool_assembly_clearance.cpp
+    src/tool_assembly_sweep_clearance.cpp
 )
 add_library(ForgePilot::OpenAutoPathBridge ALIAS forgepilot_openautopath_bridge)
 
@@ -99,6 +100,15 @@ target_link_libraries(forgepilot-tool-clearance
     PRIVATE
         ForgePilot::OpenAutoPathBridge
         OAP::ToolLibrary
+)
+
+
+add_executable(forgepilot-tool-sweep-clearance-tests
+    tests/tool_assembly_sweep_clearance_tests.cpp
+)
+target_compile_features(forgepilot-tool-sweep-clearance-tests PRIVATE cxx_std_20)
+target_link_libraries(forgepilot-tool-sweep-clearance-tests
+    PRIVATE ForgePilot::OpenAutoPathBridge
 )
 
 add_executable(forgepilot-tool-sweep-clearance

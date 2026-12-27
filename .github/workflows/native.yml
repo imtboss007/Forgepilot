@@ -7,6 +7,7 @@ on:
       - "CMakeLists.txt"
       - "native/**"
       - "examples/ci_tool_assembly_envelope.json"
+      - "examples/ci_toolpath_gauge_poses.json"
       - ".github/workflows/native.yml"
   pull_request:
     paths:
@@ -68,6 +69,8 @@ jobs:
           ./build-native/native/forgepilot-tool-assembly-tests
           cmake --build build-native --target forgepilot-tool-clearance forgepilot-tool-clearance-tests --parallel 4
           ./build-native/native/forgepilot-tool-clearance-tests
+          cmake --build build-native --target forgepilot-tool-sweep-clearance forgepilot-tool-sweep-clearance-tests --parallel 4
+          ./build-native/native/forgepilot-tool-sweep-clearance-tests
           ./build-native/native/forgepilot-tool-assembly examples/ci_tool_assembly_envelope.json > build-native/tool_assembly_geometry.json
           jq '{status, coordinate_frame, assembly_name, assembly_revision, components, collision_certificate, nc_generated}' build-native/tool_assembly_geometry.json
           jq -e '.status == "geometry_built_for_review" and .coordinate_frame == "tool_gauge_plane" and .assembly_revision == "ci-synthetic-rev-1" and (.components | length) == 3 and ([.components[].role] | sort) == ["cutter", "holder", "shank"] and ([.components[] | select(.brep_valid == true and .solid_count == 1 and .geometry_type == "coaxial_cylinder_envelope" and .accuracy_class == "declared_envelope_only_not_exact_component_cad" and .geometry_source == "synthetic CI envelope fixture" and .assembly_revision == "ci-synthetic-rev-1")] | length) == 3 and .collision_certificate == false and .nc_generated == false' build-native/tool_assembly_geometry.json
@@ -104,6 +107,11 @@ jobs:
           clearance_code=$?
           set -e
           test "$clearance_code" -eq 64
+          set +e
+          ./build-native/native/forgepilot-tool-sweep-clearance
+          sweep_clearance_code=$?
+          set -e
+          test "$sweep_clearance_code" -eq 64
       - name: Run STEP recognition on upstream multi-feature test part
         run: |
           set -euo pipefail
@@ -139,6 +147,17 @@ jobs:
             1.0 "$sample" > build-native/tool_clearance_smoke.json
           jq '{status, assembly_name, assembly_revision, checked_component_count, checked_obstacle_count, skipped_cutter_component_count, checks, all_non_cutting_components_clear, collision_certificate, nc_generated}' build-native/tool_clearance_smoke.json
           jq -e '.report_type == "static_tool_assembly_clearance" and .status == "static_clearance_passed" and .checked_component_count == 2 and .checked_obstacle_count == 1 and .skipped_cutter_component_count == 1 and (.checks | length) == 2 and .checks[0].relation == "separated" and .checks[1].relation == "separated" and .all_non_cutting_components_clear == true and .collision_certificate == false and .nc_generated == false' build-native/tool_clearance_smoke.json
+      - name: Run swept non-cutting tool clearance against upstream STEP solid
+        run: |
+          set -euo pipefail
+          sample="$(find "$RUNNER_TEMP/forgepilot-dependencies" -type f -name cam_feature_test.stp -print -quit)"
+          test -n "$sample"
+          ./build-native/native/forgepilot-tool-sweep-clearance \
+            examples/ci_tool_assembly_envelope.json \
+            examples/ci_toolpath_gauge_poses.json \
+            1.0 "$sample" > build-native/tool_sweep_clearance_smoke.json
+          jq '{status, path_id, coordinate_frame, pose_reference, orientation_mode, sweep_method, conservative_over_approximation, swept_segment_count, checked_component_count, checked_obstacle_count, skipped_cutter_component_count, checks, all_non_cutting_components_clear, collision_certificate, nc_generated}' build-native/tool_sweep_clearance_smoke.json
+          jq -e '.report_type == "swept_tool_assembly_clearance" and (.status == "swept_clearance_passed" or .status == "swept_clearance_blocked") and .coordinate_frame == "machine_frame" and .pose_reference == "tool_gauge_plane" and .orientation_mode == "fixed" and .sweep_method == "conservative_cylindrical_superset_per_linear_segment" and .conservative_over_approximation == true and .swept_segment_count == 2 and .checked_component_count == 2 and .checked_obstacle_count == 1 and .skipped_cutter_component_count == 1 and (.checks | length) == 4 and .checks[0].relation != null and .checks[1].relation != null and .checks[2].relation != null and .checks[3].relation != null and .collision_certificate == false and .nc_generated == false' build-native/tool_sweep_clearance_smoke.json
       - name: Generate neutral hole toolpath preview using synthetic CI tool library
         run: |
           set -euo pipefail
@@ -173,4 +192,5 @@ jobs:
             build-native/solid_check_smoke.json
             build-native/tool_assembly_geometry.json
             build-native/tool_clearance_smoke.json
+            build-native/tool_sweep_clearance_smoke.json
           if-no-files-found: ignore

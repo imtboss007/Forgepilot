@@ -79,7 +79,7 @@ The native clearance API checks the declared **non-cutting** tool components (sh
 
 Cutter components are intentionally excluded because cutter/workpiece contact can be the intended cutting engagement; this check must not misclassify that contact as a holder collision. A missing non-cutting component or obstacle is an error, not a clear result. This stage checks static poses only: it does not sweep along toolpaths, model a machine's moving axes, infer setup alignment, or certify safety. Cylindrical envelope accuracy limitations still apply.
 
-The native API is `check_tool_assembly_clearance` in `forgepilot/tool_assembly_clearance.hpp`. Its geometry tests cover holder interference, gauge-to-machine translation, clearance shortfall, cutter exclusion and separated components. A command-line scene adapter and end-to-end STEP fixture are a follow-on integration task; the API is not yet exposed as a production CLI. Native workflow command blocks run with explicit fail-fast shell settings so a failed test cannot be masked by a later successful report command.
+The native API is `check_tool_assembly_clearance` in `forgepilot/tool_assembly_clearance.hpp`. The `forgepilot-tool-clearance` command exposes this static check to JSON tool envelopes and STEP obstacle scenes. Its report distinguishes successful report generation from the actual clear/blocked result. Native workflow command blocks use explicit fail-fast shell settings so a failed test cannot be masked by a later successful report command.
 
 ### Command-line static clearance scene
 
@@ -99,6 +99,39 @@ forgepilot-tool-clearance tool-envelope.json gauge-to-machine.csv 1.0 stock.step
 ~~~
 
 The report identifies every non-cutting component/obstacle pair, relation, minimum distance and intersection volume. A generated report has either \`static_clearance_passed\` or \`static_clearance_blocked\` status. Exit code 0 means the report was generated successfully, not that the scene is clear; consumers must inspect the JSON status. Invalid input or geometry errors return a non-zero execution error. The check remains static and depends on truthful dimensions and operator-supplied coordinate alignment.
+
+
+## Swept non-cutting tool clearance
+
+The swept-clearance engine checks shank/holder/spindle envelope motion along a polyline of **machine-frame tool gauge-plane origins**. It requires one fixed tool orientation for the supplied path. For each linear segment, the algorithm constructs a conservative cylinder that contains the translated cylindrical component: the radius is expanded by the transverse travel distance, and the axial interval is expanded by the signed axial travel. This is deliberately an over-approximation; it can report false-positive interference or insufficient clearance, but it does not silently assume the intermediate path is clear.
+
+The path-pose JSON is intentionally separate from the neutral CAM preview. Existing hole/pocket preview moves expose \`from_mm\` and \`to_mm\`, but they do not yet carry a fully verified machine-frame gauge-plane pose transform. ForgePilot does **not** infer one. Only feed a pose file after the post/adapter has explicitly transformed the tool gauge-plane origin and fixed orientation into the same machine frame as the STEP obstacle models.
+
+Example \`toolpath-gauge-poses.json\`:
+
+~~~json
+{
+  "schema_version": 1,
+  "units": "mm",
+  "path_id": "reviewed-operation-001",
+  "source": "setup-sheet and verified machine datum transform",
+  "coordinate_frame": "machine_frame",
+  "pose_reference": "tool_gauge_plane",
+  "orientation_mode": "fixed",
+  "rotation_work_to_machine": [1,0,0, 0,1,0, 0,0,1],
+  "waypoints_machine_mm": [[0,0,100], [50,0,100], [50,40,100]]
+}
+~~~
+
+Run the scene check:
+
+~~~sh
+forgepilot-tool-sweep-clearance tool-envelope.json toolpath-gauge-poses.json 1.0 stock.step fixture.step --report swept-clearance.json
+~~~
+
+Optional obstacle-local transforms use the same \`--obstacle-transform <step> <3x4.csv>\` syntax as the static CLI. Every report includes the conservative method, path source, coordinate contract, segment index, obstacle, measured lower-bound distance, relation, and explicit \`collision_certificate=false\` and \`nc_generated=false\`.
+
+**Limitations:** fixed orientation only; no rotary/tilting axes, changing tool attitude, machine kinematics, stock removal, controller postprocessing or NC output. The conservative distance is a lower bound to the actual swept geometry, not an exact physical clearance. The pose file is not auto-generated from existing CAM previews until their setup coordinate transforms and gauge-plane reference are explicit and tested.
 
 
 ## Build

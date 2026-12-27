@@ -666,3 +666,20 @@ Do not publish capability counts until the repository inventory has actually bee
 | Machine-axis kinematics and collision certification | NOT IMPLEMENTED | Remains outside Stage C. |
 
 Do not mark Stage C complete until the corrected native and Python workflows pass on the same commit and the API/CLI integration boundary is explicitly documented. The API implementation is present, but Stage C remains a partial engineering slice rather than an end-user finished feature.
+
+
+### P. Swept-clearance engineering checkpoint — 2026-12-27
+
+| Item | Status | Evidence / boundary |
+|---|---|---|
+| Conservative linear swept envelope API | IMPLEMENTED, CI PENDING | `native/src/tool_assembly_sweep_clearance.cpp`; each translated cylindrical component is enclosed by a larger cylinder per straight segment. |
+| Machine-frame tool gauge-plane pose contract | IMPLEMENTED | Explicit fixed-orientation rotation and machine-coordinate gauge-plane waypoints; invalid coordinate frames and non-orthonormal rotations are rejected. |
+| Cutter exclusion | IMPLEMENTED | Swept checks cover only non-cutting tool assembly components. |
+| Unit tests | ADDED, CI PENDING | Intermediate-only collision, axial motion, clear remote fixture, single-pose check, coordinate-frame rejection and orientation validation. |
+| Swept STEP scene CLI | ADDED, CI PENDING | `forgepilot-tool-sweep-clearance`; reads tool envelope, pose JSON and STEP obstacles, emits per-segment JSON report. |
+| Conservative status semantics | IMPLEMENTED | Larger-than-actual swept envelopes may produce false positives; reports say lower-bound distance and do not claim exact CAD or safety certification. |
+| Automatic conversion from hole/pocket preview | NOT IMPLEMENTED | Existing previews expose move endpoints but do not yet carry verified machine-frame gauge-plane transforms. Do not infer the missing datum/rotation. |
+| Variable orientation, rotary axes and kinematics | NOT IMPLEMENTED | Requires explicit per-pose attitude and machine-axis model. |
+| Stock removal / gouge / remaining stock | NOT STARTED | Separate subsequent stage. |
+
+Stage D is an engineering building block, not a complete collision workflow until actual generated CAM operations can be mapped into the explicit gauge-plane pose contract with independently tested datum and setup transformations. CI must pass on the final commit before this slice is marked validated.
