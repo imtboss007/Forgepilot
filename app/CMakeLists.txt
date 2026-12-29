@@ -1,6 +1,6 @@
 find_package(
     Qt6 6.11 REQUIRED
-    COMPONENTS Quick QuickControls2 QuickDialogs2 Concurrent
+    COMPONENTS Qml Quick QuickControls2 QuickDialogs2 Concurrent
 )
 
 qt_standard_project_setup(REQUIRES 6.8)
@@ -24,6 +24,7 @@ target_compile_features(forgepilot-app PRIVATE cxx_std_20)
 target_link_libraries(forgepilot-app
     PRIVATE
         ForgePilot::OpenAutoPathBridge
+        Qt6::Qml
         Qt6::Quick
         Qt6::QuickControls2
         Qt6::QuickDialogs2
