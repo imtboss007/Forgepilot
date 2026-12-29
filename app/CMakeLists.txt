@@ -33,4 +33,5 @@ target_link_libraries(forgepilot-app
 
 set_target_properties(forgepilot-app PROPERTIES
     OUTPUT_NAME ForgePilot
+    RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/bin"
 )
