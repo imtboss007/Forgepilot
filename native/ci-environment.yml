@@ -12,3 +12,4 @@ dependencies:
   - wheel
   - occt=7.9.3=novtk*
   - qt6-main=6.11.1
+  - qt6-declarative=6.11.1

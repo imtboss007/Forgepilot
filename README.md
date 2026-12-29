@@ -45,6 +45,7 @@ tests/
 docs/
 integrations/   upstream evaluation and integration records
 native/         optional C++ STEP, feature-recognition, hole and slot/pocket preview bridge
+app/            Qt Quick workspace shell connected to the native STEP recognition API
 .github/workflows/
 ```
 
@@ -62,7 +63,16 @@ pytest
 forgepilot-plan examples/vmc_tool_selection_job.json
 ```
 
-Optional native build:
+Build the connected Qt Quick workspace (requires the optional native dependencies):
+
+```bash
+cmake -S . -B build -DFORGEPILOT_ENABLE_OPENAUTOPATH=ON -DFORGEPILOT_BUILD_APP=ON
+cmake --build build --target forgepilot-app
+```
+
+The first workspace milestone imports local STEP/STP files and displays native topology and feature-recognition results. The interactive B-rep viewport, Android document-provider integration, Windows installer and Android APK are not yet implemented. See [app notes](app/README.md).
+
+Optional native CLI build:
 
 ```bash
 cmake -S . -B build -DFORGEPILOT_ENABLE_OPENAUTOPATH=ON

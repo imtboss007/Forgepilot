@@ -6,11 +6,13 @@ on:
     paths:
       - "CMakeLists.txt"
       - "native/**"
+      - "app/**"
       - "examples/ci_tool_assembly_envelope.json"
       - "examples/ci_toolpath_gauge_poses.json"
       - "examples/ci_toolpath_pose_bundle.json"
       - "examples/ci_tool_assembly_envelope_t2.json"
       - "examples/ci_machine_kinematics_3axis.json"
+      - "native/ci-environment.yml"
       - ".github/workflows/native.yml"
   pull_request:
     paths:
@@ -53,7 +55,10 @@ jobs:
             -DOAP_BUILD_GUI=OFF \
             -DOAP_DEPLOY_RUNTIME=OFF \
             -DBUILD_TESTING=OFF \
-            -DFORGEPILOT_ENABLE_OPENAUTOPATH=ON
+            -DFORGEPILOT_ENABLE_OPENAUTOPATH=ON \
+            -DFORGEPILOT_BUILD_APP=ON
+      - name: Build ForgePilot Qt Quick workspace
+        run: cmake --build build-native --target forgepilot-app --parallel 4
       - name: Build STEP recognition executable
         run: cmake --build build-native --target forgepilot-step-recognize --parallel 4
       - name: Build neutral hole-toolpath preview executable

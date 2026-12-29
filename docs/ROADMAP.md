@@ -1,5 +1,17 @@
 # ForgePilot roadmap
 
+## Application foundation — first connected workspace
+
+- [x] Add a Qt Quick application target behind the optional native build flag.
+- [x] Connect local STEP/STP intake to the existing OpenCASCADE import and feature-recognition API.
+- [x] Run STEP analysis on a worker thread and surface topology / feature counts.
+- [ ] Add interactive B-rep rendering, selection and camera controls.
+- [ ] Add Windows packaging and dependency deployment.
+- [ ] Add Android packaging, document-provider access and a verified native OCCT build.
+- [ ] Connect machine setup, tools, operations and verification screens to their domain services.
+
+The current application target is an initial connected workspace, not a completed desktop or mobile product.
+
 ## Phase 0 — engineering foundation
 - Establish typed machine, tool, holder, stock and feature models.
 - Establish a conservative NC preflight boundary.
