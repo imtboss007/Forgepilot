@@ -20,7 +20,7 @@ struct StepImportOutcome {
     QStringList findings;
 };
 
-class StepImportController final : public QObject
+class StepImportController : public QObject
 {
     Q_OBJECT
     QML_ELEMENT
