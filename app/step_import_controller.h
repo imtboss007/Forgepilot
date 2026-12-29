@@ -5,7 +5,7 @@
 #include <QString>
 #include <QStringList>
 #include <QUrl>
-#include <QtQml/qqmlintegration.h>
+#include <QtQmlIntegration/qqmlintegration.h>
 
 struct StepImportOutcome {
     bool loaded = false;
