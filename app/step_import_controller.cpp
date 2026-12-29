@@ -52,7 +52,7 @@ StepImportOutcome analyzeStepFile(const QString& path)
                 QStringLiteral("Hole Ø%1 mm  ·  depth %2 mm  ·  %3")
                     .arg(hole.radius * 2.0, 0, 'f', 2)
                     .arg(hole.depth(), 0, 'f', 2)
-                    .arg(QString::fromStdString(hole.kind))
+                    .arg(QString::fromLatin1(forgepilot::native::feature_kind_name(hole.kind)))
             );
         }
 
