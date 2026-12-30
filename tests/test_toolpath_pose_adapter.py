@@ -283,3 +283,27 @@ def test_pocket_pose_cli_requires_and_applies_explicit_semantic_attestations(tmp
     assert bundle["tool_axis_source"] == "operator_supplied"
     assert bundle["collision_certificate"] is False
     assert bundle["nc_generated"] is False
+
+
+def test_pocket_adapter_rejects_preview_that_claims_nc_was_generated():
+    from forgepilot.cam.pose_adapter import build_pocket_pose_bundle
+
+    preview = _pocket_preview([_pocket_operation()])
+    preview["nc_generated"] = True
+    with pytest.raises(ValueError, match="nc_generated=false"):
+        build_pocket_pose_bundle(
+            preview, _envelope(), IDENTITY, (0.0, 0.0, 0.0),
+            "operator-transform.csv", (0.0, 0.0, -1.0)
+        )
+
+
+def test_pocket_adapter_rejects_wrong_coordinate_frame():
+    from forgepilot.cam.pose_adapter import build_pocket_pose_bundle
+
+    preview = _pocket_preview([_pocket_operation()])
+    preview["coordinate_frame"] = "machine_frame"
+    with pytest.raises(ValueError, match="step_model_world"):
+        build_pocket_pose_bundle(
+            preview, _envelope(), IDENTITY, (0.0, 0.0, 0.0),
+            "operator-transform.csv", (0.0, 0.0, -1.0)
+        )
