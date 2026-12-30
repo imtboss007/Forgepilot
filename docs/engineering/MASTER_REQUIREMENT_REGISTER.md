@@ -716,3 +716,29 @@ The path-point contract follows the pinned OpenAutoPath hole implementation: the
 | Machine-head/table/spindle-body collision | NOT IMPLEMENTED | Requires exact machine CAD and component motion. |
 | Rotary/tilting axes | NOT IMPLEMENTED | Separate future kinematic chain models required. |
 
+
+
+## E. Additive image-reference requirements (Images 1–9)
+
+These nine collections are **additive** to V11 sections 1–72. They do not replace, narrow or supersede any original requirement. Each item must be assessed against the actual product and implemented only when applicable and technically justified.
+
+| Image | Added requirement collection | ForgePilot applicability and disposition |
+|---:|---|---|
+| 1 | 20 signs of AI-slop design: repeated button arrows, word separators, overused eyebrows, generic cream surfaces, italic headline gimmicks, sparkle icons, card-everything layouts, gratuitous "quiet", numbered sections, pulsing green dots, blurry glows, Instrument Serif, coloured left borders, repeated three-icon cards, headline pills, gratuitous "real", fabricated statistics, two-word fragments, scroll-fade-everything and dithering. | Future UI quality gate. No current GUI to audit; preserve as an explicit design review checklist. |
+| 2 | UI/UX motion craft: stagger list rows, 250 ms dropdowns, shorter exits, popover scale starting at 0.95, squash/stretch, anticipation, follow-through, arcs, ease-in-out movement and no bounce on everyday UI. | Future UI interaction gate. Validate motion purpose, reduced-motion behaviour and usability; do not force timing onto machine-critical controls. |
+| 3 | Performance: compression, batched saves, fixing the measured slowest step, optimistic/instant feedback and page reuse/caching. | Applicable to future app, import and data workflows. Measure first; preserve data integrity and never present uncommitted machine changes as saved. |
+| 4 | Apple-style interaction details: pill split, dock wave, head shake, step back, card tuck, glass lens, jiggle, wheel picker, ripple and dust. | Optional future visual references only. Do not add decorative motion to the engineering workspace without a real usability benefit. |
+| 5 | AI/LLM concepts: tokens, top-k, BIX sampling, top-p, RAG, MCP, agents, embeddings, context window, system prompt, temperature, fine-tuning, hallucination, inference, LoRA, quantization, skills, transformers and "Lasagne". | Assess individually if AI-assisted features are proposed. "BIX sampling" and "Lasagne" require identity/meaning verification; do not invent definitions or implementation requirements. |
+| 6 | High-craft transitions: dark-mode wipe, number odometer, text decode, drag lift, avatar fan-out, toast stack, swipe actions, checkmark draw, carousel depth and delete collapse. | Future UI quality gate; use only where interaction meaning and accessibility support them. |
+| 7 | 20 website AI-slop indicators: repeated arrows, cream backgrounds, italic headline word, sparkles, glowing blob, tiny top labels, beta pill, three repeated icon cards, coloured left line, blinking green dot, 01/02/03 labels, word dots, fade-everything, nested cards, fancy serif, typewriter letters, squeezed letters, made-up numbers, two-word fragments and "seamless". | Future UI quality gate; preserve the explicit anti-pattern checklist. |
+| 8 | Premium website craft references: morphing menu, glowing edge, minimal bento grid, revealing footer and stacking panels. | Future interface inspiration only; not a current CAM engineering requirement. |
+| 9 | Tools: Three.js, GSAP, Spline, Rive, Motion, React Three Fiber, Lenis, Lottie, WebGL, shaders, OGL, Theatre.js, React Bits, Aceternity UI, Magic UI, shadcn/ui, PixiJS, p5.js, Babylon.js and Anime.js. | Not approved as a bundle. Select only after the desktop/mobile rendering architecture and engineering viewport requirements are defined; verify current maintenance, compatibility and licence for each selected tool. |
+
+### E1. Multi-agent execution reality check
+
+- V11 requires genuine independent agents to be reported only when an actual agent runtime executes.
+- The connected tools available in this session provide GitHub repository, commit and Actions operations; they do not expose an OpenHands/OpenCode/Goose/Aider/Cline/Roo Code/mini-SWE-agent runtime or independent repository worktrees.
+- Therefore, no external coding agents are claimed as launched in this session. Specialist review responsibilities may be applied as analysis lenses, but are not represented as independent agents.
+- Candidate free/open-source coding agents remain unverified for this repository's current environment. Their software licence does not guarantee free model inference, compute or hosting.
+- The current safe execution path is controlled GitHub changes with SHA-guarded writes and GitHub Actions verification. Reassess true parallel agents when an executable runtime and model backend are actually available.
+
