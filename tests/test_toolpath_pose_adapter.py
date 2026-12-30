@@ -268,7 +268,7 @@ def test_pocket_pose_cli_requires_and_applies_explicit_semantic_attestations(tmp
     output_path = tmp_path / "poses.json"
     preview_path.write_text(json.dumps(preview), encoding="utf-8")
     envelope_path.write_text(json.dumps(_envelope()), encoding="utf-8")
-    transform_path.write_text("1,0,0,100\\n0,1,0,200\\n0,0,1,300\\n", encoding="utf-8")
+    transform_path.write_text("1,0,0,100\n0,1,0,200\n0,0,1,300\n", encoding="utf-8")
 
     result = pocket_main([
         str(preview_path), str(envelope_path), str(transform_path), str(output_path),
