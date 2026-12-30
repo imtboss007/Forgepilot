@@ -144,3 +144,106 @@ def test_cutter_diameter_must_match_selected_preview_tool():
         build_pose_bundle(
             _preview([operation]), _envelope(), IDENTITY, (0.0, 0.0, 0.0), "identity.csv"
         )
+
+
+
+def _pocket_operation(tool_number=1, tool_id="demo-drill-6"):
+    return {
+        "operation_id": "POCKET_T1_1",
+        "kind": "pocket",
+        "source_region_index": 0,
+        "floor_face_id": "face-12",
+        "tool_number": tool_number,
+        "tool_id": tool_id,
+        "tool_diameter_mm": 6.0,
+        "moves": [
+            {"type": "rapid", "from_mm": [0.0, 0.0, 5.0], "to_mm": [0.0, 0.0, 0.0]},
+            {"type": "plunge", "from_mm": [0.0, 0.0, 0.0], "to_mm": [0.0, 0.0, -2.0]},
+            {"type": "cut", "from_mm": [0.0, 0.0, -2.0], "to_mm": [10.0, 0.0, -2.0]},
+            {"type": "retract", "from_mm": [10.0, 0.0, -2.0], "to_mm": [10.0, 0.0, 5.0]},
+        ],
+    }
+
+
+def _pocket_preview(operations):
+    return {
+        "status": "preview_generated",
+        "nc_generated": False,
+        "coordinate_frame": "step_model_world",
+        "path_point_reference": "cutter_end_reference_point",
+        "operations": operations,
+    }
+
+
+def test_pocket_adapter_converts_explicit_axis_and_preserves_move_types():
+    from forgepilot.cam.pose_adapter import build_pocket_pose_bundle
+
+    result = build_pocket_pose_bundle(
+        _pocket_preview([_pocket_operation()]),
+        _envelope(),
+        IDENTITY,
+        (100.0, 200.0, 300.0),
+        "operator-transform.csv",
+        (0.0, 0.0, -1.0),
+    )
+    assert result["matched_operation_count"] == 1
+    path = result["paths"][0]
+    assert path["feature_kind"] == "pocket"
+    assert path["move_types"] == ["rapid", "plunge", "cut", "retract"]
+    assert path["waypoints_machine_mm"] == pytest.approx([
+        [100.0, 200.0, 405.0],
+        [100.0, 200.0, 400.0],
+        [100.0, 200.0, 398.0],
+        [110.0, 200.0, 398.0],
+        [110.0, 200.0, 405.0],
+    ])
+    assert result["collision_certificate"] is False
+    assert result["nc_generated"] is False
+
+
+def test_pocket_adapter_rejects_undeclared_point_reference():
+    from forgepilot.cam.pose_adapter import build_pocket_pose_bundle
+
+    preview = _pocket_preview([_pocket_operation()])
+    preview.pop("path_point_reference")
+    with pytest.raises(ValueError, match="cutter_end_reference_point"):
+        build_pocket_pose_bundle(
+            preview, _envelope(), IDENTITY, (0.0, 0.0, 0.0),
+            "operator-transform.csv", (0.0, 0.0, -1.0)
+        )
+
+
+def test_pocket_adapter_rejects_discontinuous_moves():
+    from forgepilot.cam.pose_adapter import build_pocket_pose_bundle
+
+    operation = _pocket_operation()
+    operation["moves"][2]["from_mm"] = [11.0, 0.0, -2.0]
+    with pytest.raises(ValueError, match="discontinuous"):
+        build_pocket_pose_bundle(
+            _pocket_preview([operation]), _envelope(), IDENTITY,
+            (0.0, 0.0, 0.0), "operator-transform.csv", (0.0, 0.0, -1.0)
+        )
+
+
+def test_pocket_adapter_rejects_tool_diameter_mismatch():
+    from forgepilot.cam.pose_adapter import build_pocket_pose_bundle
+
+    operation = _pocket_operation()
+    operation["tool_diameter_mm"] = 8.0
+    with pytest.raises(ValueError, match="does not match measured cutter envelope"):
+        build_pocket_pose_bundle(
+            _pocket_preview([operation]), _envelope(), IDENTITY,
+            (0.0, 0.0, 0.0), "operator-transform.csv", (0.0, 0.0, -1.0)
+        )
+
+
+def test_pocket_adapter_rejects_unknown_move_type():
+    from forgepilot.cam.pose_adapter import build_pocket_pose_bundle
+
+    operation = _pocket_operation()
+    operation["moves"][0]["type"] = "unknown"
+    with pytest.raises(ValueError, match="unsupported move type"):
+        build_pocket_pose_bundle(
+            _pocket_preview([operation]), _envelope(), IDENTITY,
+            (0.0, 0.0, 0.0), "operator-transform.csv", (0.0, 0.0, -1.0)
+        )
