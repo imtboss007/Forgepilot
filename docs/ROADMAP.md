@@ -42,9 +42,11 @@ The current application target is an initial connected workspace, not a complete
 - [x] Define explicit, provenance-bearing axial envelope inputs for cutter, shank, holder and spindle; no dimensions inferred from names.
 - [x] Import multiple fixture/stock solids from STEP and reject open/invalid solid inputs.
 - [x] Apply explicit, operator-supplied WCS transforms to fixture and stock STEP bodies before comparison (native CI verified on 2026-12-27).
-- [ ] Build one native OpenCASCADE B-rep solid per declared tool-envelope section; retain component identity, role, dimensions, frame, source and assembly revision (native CI gate added; verification pending).
-- [ ] Compare holder/spindle components against stock, fixtures and clamps while keeping intentional cutter engagement separate.
-- Exact machine, tool, holder and spindle CAD geometry, clamp motion, cutter-sweep collision and machine kinematics remain future work.
+- [x] Build one native OpenCASCADE B-rep solid per declared coaxial cylindrical tool-envelope section; retain component identity, role, dimensions, frame, source and assembly revision (native CI verified on 2026-12-29; declared envelope approximation only).
+- [x] Compare non-cutting shank/holder/spindle envelope components against static stock, fixtures and clamps while excluding intentional cutter engagement (native CI verified on 2026-12-29).
+- [x] Add a conservative fixed-orientation swept-envelope check for non-cutting tool components against supplied static STEP obstacles; this is an over-approximation, not an exact collision certificate.
+- [x] Add a fixed-spindle Cartesian 3-axis gauge-plane reachability/orientation preflight using an explicit machine profile (Python CI); this does not model moving machine-body geometry.
+- Exact CAD for complex tool/holder/spindle shapes, moving machine-body geometry, clamp motion and rotary/variable-orientation kinematics remain future work.
 
 ## Phase 4 — process planning
 - [x] First review-only tool candidate selector for confirmed holes, slots, pockets and profiles.
@@ -63,11 +65,13 @@ The current application target is an initial connected workspace, not a complete
 - [x] Build normalized slot/pocket regions and generate automatic milling preview operations from recognized STEP topology (2 regions / 2 operations / 315 moves / 12 tool stages on the pinned fixture).
 - [x] Run geometric pocket-path validation on the pinned fixture; report machine/fixture collision validation separately as not performed.
 - [x] Trace the five generic missing-plunge warnings to the pinned upstream G73 chip-break entry semantics; annotate only verified cases in the ForgePilot report while preserving raw warnings and review status.
+- [x] Convert supported hole-preview operations to machine-frame gauge-plane poses using an operator-supplied rigid STEP-world transform and matched measured tool envelope; run conservative non-cutting component sweeps (native CI verified on 2026-12-29).
+- [ ] Establish and verify equivalent pose/reference semantics for slot and pocket preview moves before feeding them to swept clearance.
 - [ ] Validate hole and slot/pocket previews across multiple independent STEP parts and registered tool libraries.
 - [ ] Extend slot/pocket coverage to more complex islands, open boundaries, counterbore-like regions and external profiles.
 - Integrate mature CAM algorithms rather than inventing geometry kernels.
 - Stock-removal simulation and remaining-stock comparison.
-- [ ] Cutter, shank, holder and spindle swept-volume collision analysis against fixture/stock/machine solids.
+- [ ] Expand swept analysis to changing tool orientation, rotary axes, moving machine bodies and clamp motion.
 - Machine-specific postprocessors with regression fixtures.
 - Controller dialect tests and NC backplot.
 
