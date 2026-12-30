@@ -134,6 +134,37 @@ void test_non_orthonormal_orientation_is_rejected()
     if (!rejected) throw std::runtime_error("Non-orthonormal tool orientation was accepted");
 }
 
+void test_left_handed_orientation_is_rejected()
+{
+    auto invalid = path({{0.0, 0.0, 0.0}, {1.0, 0.0, 0.0}});
+    invalid.rotation_work_to_machine = {
+        -1.0, 0.0, 0.0,
+         0.0, 1.0, 0.0,
+         0.0, 0.0, 1.0
+    };
+    bool rejected = false;
+    try {
+        (void)check_tool_assembly_swept_clearance(
+            assembly(), invalid,
+            {{"fixture", box("fixture", 100.0, 100.0, 100.0, 1.0, 1.0, 1.0)}}, 0.0);
+    } catch (const std::invalid_argument&) {
+        rejected = true;
+    }
+    if (!rejected) throw std::runtime_error("Left-handed tool orientation was accepted");
+}
+
+void test_empty_obstacle_set_is_rejected()
+{
+    bool rejected = false;
+    try {
+        (void)check_tool_assembly_swept_clearance(
+            assembly(), path({{0.0, 0.0, 0.0}}), {}, 0.0);
+    } catch (const std::invalid_argument&) {
+        rejected = true;
+    }
+    if (!rejected) throw std::runtime_error("Empty obstacle set was treated as a clearance pass");
+}
+
 }  // namespace
 
 int main()
@@ -144,7 +175,9 @@ int main()
         {"remote obstacle clearance", test_far_obstacle_remains_clear},
         {"single-pose static check", test_single_waypoint_checks_static_pose},
         {"coordinate-frame rejection", test_non_machine_frame_is_rejected},
-        {"orientation validation", test_non_orthonormal_orientation_is_rejected}
+        {"orientation validation", test_non_orthonormal_orientation_is_rejected},
+        {"left-handed orientation rejection", test_left_handed_orientation_is_rejected},
+        {"empty obstacle rejection", test_empty_obstacle_set_is_rejected}
     };
     std::size_t failures = 0;
     for (const auto& test : tests) {
