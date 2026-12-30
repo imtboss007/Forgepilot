@@ -252,3 +252,34 @@ def test_pocket_adapter_rejects_unknown_move_type():
             _pocket_preview([operation]), _envelope(), IDENTITY,
             (0.0, 0.0, 0.0), "operator-transform.csv", (0.0, 0.0, -1.0)
         )
+
+
+def test_pocket_pose_cli_requires_and_applies_explicit_semantic_attestations(tmp_path):
+    import json
+
+    from forgepilot.cam.pose_adapter import pocket_main
+
+    preview = _pocket_preview([_pocket_operation()])
+    preview.pop("coordinate_frame")
+    preview.pop("path_point_reference")
+    preview_path = tmp_path / "preview.json"
+    envelope_path = tmp_path / "envelope.json"
+    transform_path = tmp_path / "transform.csv"
+    output_path = tmp_path / "poses.json"
+    preview_path.write_text(json.dumps(preview), encoding="utf-8")
+    envelope_path.write_text(json.dumps(_envelope()), encoding="utf-8")
+    transform_path.write_text("1,0,0,100\\n0,1,0,200\\n0,0,1,300\\n", encoding="utf-8")
+
+    result = pocket_main([
+        str(preview_path), str(envelope_path), str(transform_path), str(output_path),
+        "--tool-axis-inward-step-world", "0", "0", "-1",
+        "--assert-coordinate-frame", "step_model_world",
+        "--assert-path-point-reference", "cutter_end_reference_point",
+    ])
+
+    assert result == 0
+    bundle = json.loads(output_path.read_text(encoding="utf-8"))
+    assert bundle["matched_operation_count"] == 1
+    assert bundle["tool_axis_source"] == "operator_supplied"
+    assert bundle["collision_certificate"] is False
+    assert bundle["nc_generated"] is False
