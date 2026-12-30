@@ -331,6 +331,168 @@ def build_pose_bundle(
     }
 
 
+
+def build_pocket_pose_bundle(
+    preview: dict[str, Any],
+    envelope: dict[str, Any],
+    rotation_step_to_machine: tuple[tuple[float, float, float], ...],
+    translation_step_to_machine: tuple[float, float, float],
+    transform_source: str,
+    tool_axis_inward_step_world: tuple[float, float, float],
+) -> dict[str, Any]:
+    """Convert explicitly declared slot/pocket move points to gauge-plane poses.
+
+    Pocket preview currently does not encode its point-reference or tool axis.
+    The caller must supply those semantics explicitly; this function never
+    guesses them from the move geometry.
+    """
+    if preview.get("status") != "preview_generated":
+        raise ValueError("Pocket preview status must be 'preview_generated'")
+    if preview.get("nc_generated") is not False:
+        raise ValueError("Only a neutral preview with nc_generated=false is accepted")
+    if preview.get("coordinate_frame") != "step_model_world":
+        raise ValueError("Pocket preview must explicitly declare step_model_world coordinates")
+    if preview.get("path_point_reference") != "cutter_end_reference_point":
+        raise ValueError("Pocket preview must explicitly declare cutter_end_reference_point semantics")
+    if envelope.get("schema_version") != 1 or envelope.get("units") != "mm":
+        raise ValueError("Tool envelope must use schema_version 1 and millimetres")
+    if envelope.get("coordinate_frame") != "tool_gauge_plane":
+        raise ValueError("Tool envelope must use the tool_gauge_plane frame")
+    if envelope.get("coordinate_convention") != "gauge_plane_origin_negative_z_toward_workpiece":
+        raise ValueError("Unsupported tool-envelope coordinate convention")
+
+    tool_number = envelope.get("tool_number")
+    tool_id = envelope.get("tool_id")
+    if isinstance(tool_number, bool) or not isinstance(tool_number, int) or tool_number < 1:
+        raise ValueError("Tool envelope must declare a positive tool_number")
+    if not isinstance(tool_id, str) or not tool_id.strip():
+        raise ValueError("Tool envelope must declare a non-empty tool_id")
+
+    segments = envelope.get("segments")
+    if not isinstance(segments, list):
+        raise TypeError("Tool envelope segments must be an array")
+    cutters = [item for item in segments if isinstance(item, dict) and item.get("role") == "cutter"]
+    if not cutters:
+        raise ValueError("Tool envelope must include a measured cutter component")
+    cutter_tip_z_mm = min(_finite_number(item.get("z_min_mm"), "cutter z_min_mm") for item in cutters)
+    cutter_diameter_mm = 2.0 * max(_finite_number(item.get("radius_mm"), "cutter radius_mm") for item in cutters)
+    if cutter_tip_z_mm >= 0:
+        raise ValueError("Cutter-end reference must lie below the gauge plane")
+
+    inward = _normalize(tool_axis_inward_step_world, "operator-supplied inward tool axis")
+    outward_machine = _normalize(
+        _rotate(rotation_step_to_machine, (-inward[0], -inward[1], -inward[2])),
+        "transformed outward tool axis",
+    )
+    tool_rotation = _tool_rotation_from_outward_axis(outward_machine)
+
+    operations = preview.get("operations")
+    if not isinstance(operations, list):
+        raise TypeError("Pocket preview operations must be an array")
+    paths: list[dict[str, Any]] = []
+    excluded: list[dict[str, Any]] = []
+    for index, operation in enumerate(operations):
+        if not isinstance(operation, dict):
+            raise TypeError(f"Operation {index} must be a JSON object")
+        if operation.get("tool_number") != tool_number or operation.get("tool_id") != tool_id:
+            excluded.append({
+                "operation_id": operation.get("operation_id", f"operation-{index + 1}"),
+                "tool_number": operation.get("tool_number"),
+                "tool_id": operation.get("tool_id"),
+                "reason": "tool identity does not match the supplied measured envelope",
+            })
+            continue
+        operation_id = operation.get("operation_id")
+        if not isinstance(operation_id, str) or not operation_id.strip():
+            raise ValueError(f"Matched operation {index} has no operation_id")
+        diameter = _finite_number(operation.get("tool_diameter_mm"), f"{operation_id}.tool_diameter_mm")
+        if abs(diameter - cutter_diameter_mm) > max(1.0e-3, diameter * 1.0e-4):
+            raise ValueError(f"{operation_id} tool diameter does not match measured cutter envelope")
+        moves = operation.get("moves")
+        if not isinstance(moves, list) or not moves:
+            raise ValueError(f"{operation_id} has no moves to sweep")
+        points: list[tuple[float, float, float]] = []
+        move_types: list[str] = []
+        for move_index, move in enumerate(moves):
+            if not isinstance(move, dict):
+                raise TypeError(f"{operation_id} move {move_index} is not an object")
+            move_type = move.get("type")
+            if move_type not in {"rapid", "plunge", "cut", "retract"}:
+                raise ValueError(f"{operation_id} move {move_index} has unsupported move type")
+            start = _vector3(move.get("from_mm"), f"{operation_id} move {move_index} from_mm")
+            end = _vector3(move.get("to_mm"), f"{operation_id} move {move_index} to_mm")
+            if not points:
+                points.append(start)
+            elif math.dist(points[-1], start) > 1.0e-5:
+                raise ValueError(
+                    f"{operation_id} move sequence is discontinuous at move {move_index}; "
+                    "refusing to invent a connecting segment"
+                )
+            if math.dist(points[-1], end) > 1.0e-8:
+                points.append(end)
+            move_types.append(move_type)
+
+        waypoints: list[list[float]] = []
+        for point in points:
+            machine_reference = _transform_point(
+                rotation_step_to_machine, translation_step_to_machine, point
+            )
+            gauge = tuple(
+                machine_reference[i] - outward_machine[i] * cutter_tip_z_mm
+                for i in range(3)
+            )
+            waypoints.append([float(value) for value in gauge])
+        paths.append({
+            "path_id": operation_id,
+            "source": f"pocketpaths preview operation {operation_id}",
+            "feature_kind": operation.get("kind"),
+            "coordinate_frame": "machine_frame",
+            "pose_reference": "tool_gauge_plane",
+            "orientation_mode": "fixed",
+            "rotation_work_to_machine": tool_rotation,
+            "waypoints_machine_mm": waypoints,
+            "move_types": move_types,
+            "tool_number": tool_number,
+            "tool_id": tool_id,
+            "tool_diameter_mm": diameter,
+            "source_region_index": operation.get("source_region_index"),
+            "floor_face_id": operation.get("floor_face_id"),
+            "source_coordinate_frame": "step_model_world",
+            "source_path_point_reference": "cutter_end_reference_point",
+            "tool_axis_source": "operator_supplied",
+            "cutter_tip_z_mm": cutter_tip_z_mm,
+            "cutter_envelope_diameter_mm": cutter_diameter_mm,
+        })
+    if not paths:
+        raise ValueError(f"No pocket operations matched tool T{tool_number} ({tool_id})")
+    return {
+        "product": "ForgePilot",
+        "report_type": "slot_pocket_gauge_plane_pose_bundle",
+        "status": "pose_bundle_generated_for_review",
+        "schema_version": 1,
+        "units": "mm",
+        "source_preview_coordinate_frame": "step_model_world",
+        "source_path_point_reference": "cutter_end_reference_point",
+        "tool_axis_source": "operator_supplied",
+        "step_to_machine_transform_source": transform_source,
+        "step_to_machine_rotation": [value for row in rotation_step_to_machine for value in row],
+        "step_to_machine_translation_mm": list(translation_step_to_machine),
+        "tool_number": tool_number,
+        "tool_id": tool_id,
+        "matched_operation_count": len(paths),
+        "excluded_operation_count": len(excluded),
+        "excluded_operations": excluded,
+        "paths": paths,
+        "collision_certificate": False,
+        "nc_generated": False,
+        "safety_notice": (
+            "Pose conversion only. Pocket path-point semantics and tool axis must be explicitly "
+            "declared by the caller; no axis or datum is inferred. Verify the upstream move "
+            "reference convention, tool identity, measured envelope, transform and setup. "
+            "This output is not a collision certificate or NC program."
+        ),
+    }
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
         prog="forgepilot-holepath-poses",
