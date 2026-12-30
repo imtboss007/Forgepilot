@@ -493,6 +493,12 @@ def build_pocket_pose_bundle(
         ),
     }
 
+def _write_bundle(output_path: Path, bundle: dict[str, Any]) -> int:
+    rendered = json.dumps(bundle, indent=2, allow_nan=False) + "\n"
+    output_path.write_text(rendered, encoding="utf-8")
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
         prog="forgepilot-holepath-poses",
@@ -510,11 +516,52 @@ def main(argv: list[str] | None = None) -> int:
         bundle = build_pose_bundle(
             preview, envelope, rotation, translation, str(args.step_to_machine_csv)
         )
-        rendered = json.dumps(bundle, indent=2, allow_nan=False) + "\n"
-        args.output_json.write_text(rendered, encoding="utf-8")
+        return _write_bundle(args.output_json, bundle)
     except (OSError, ValueError, TypeError, KeyError) as error:
         parser.error(str(error))
-    return 0
+    return 2
+
+
+def pocket_main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(
+        prog="forgepilot-pocketpath-poses",
+        description=(
+            "Convert slot/pocket preview moves to machine-frame gauge-plane poses. "
+            "The caller must explicitly attest source coordinate and point-reference semantics."
+        ),
+    )
+    parser.add_argument("pocket_preview_json", type=Path)
+    parser.add_argument("tool_envelope_json", type=Path)
+    parser.add_argument("step_to_machine_csv", type=Path)
+    parser.add_argument("output_json", type=Path)
+    parser.add_argument(
+        "--tool-axis-inward-step-world", nargs=3, type=float, required=True,
+        metavar=("X", "Y", "Z"),
+        help="Operator-supplied inward tool-axis vector in STEP model-world coordinates.",
+    )
+    parser.add_argument(
+        "--assert-coordinate-frame", choices=("step_model_world",), required=True,
+        help="Attest that preview move points use STEP model-world coordinates.",
+    )
+    parser.add_argument(
+        "--assert-path-point-reference", choices=("cutter_end_reference_point",), required=True,
+        help="Attest that preview move points track the cutter-end reference point.",
+    )
+    args = parser.parse_args(argv)
+    try:
+        preview = _read_json(args.pocket_preview_json, "pocket preview")
+        preview["coordinate_frame"] = args.assert_coordinate_frame
+        preview["path_point_reference"] = args.assert_path_point_reference
+        envelope = _read_json(args.tool_envelope_json, "tool envelope")
+        rotation, translation = read_rigid_transform_csv(args.step_to_machine_csv)
+        bundle = build_pocket_pose_bundle(
+            preview, envelope, rotation, translation, str(args.step_to_machine_csv),
+            tuple(args.tool_axis_inward_step_world),
+        )
+        return _write_bundle(args.output_json, bundle)
+    except (OSError, ValueError, TypeError, KeyError) as error:
+        parser.error(str(error))
+    return 2
 
 
 if __name__ == "__main__":
