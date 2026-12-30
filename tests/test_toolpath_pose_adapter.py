@@ -190,13 +190,18 @@ def test_pocket_adapter_converts_explicit_axis_and_preserves_move_types():
     path = result["paths"][0]
     assert path["feature_kind"] == "pocket"
     assert path["move_types"] == ["rapid", "plunge", "cut", "retract"]
-    assert path["waypoints_machine_mm"] == pytest.approx([
+    expected_waypoints = [
         [100.0, 200.0, 405.0],
         [100.0, 200.0, 400.0],
         [100.0, 200.0, 398.0],
         [110.0, 200.0, 398.0],
         [110.0, 200.0, 405.0],
-    ])
+    ]
+    assert len(path["waypoints_machine_mm"]) == len(expected_waypoints)
+    assert all(
+        actual == pytest.approx(expected)
+        for actual, expected in zip(path["waypoints_machine_mm"], expected_waypoints, strict=True)
+    )
     assert result["collision_certificate"] is False
     assert result["nc_generated"] is False
 
