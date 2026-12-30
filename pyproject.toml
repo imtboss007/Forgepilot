@@ -15,6 +15,7 @@ dependencies = []
 [project.scripts]
 forgepilot-plan = "forgepilot.cli:main"
 forgepilot-holepath-poses = "forgepilot.cam.pose_adapter:main"
+forgepilot-pocketpath-poses = "forgepilot.cam.pose_adapter:pocket_main"
 forgepilot-machine-kinematics = "forgepilot.safety.machine_kinematics:main"
 
 [project.optional-dependencies]
